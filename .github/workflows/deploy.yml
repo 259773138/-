@@ -1,0 +1,48 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [arena/8dffa1cd-repo]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: creative-mobile-new-year-website/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: creative-mobile-new-year-website
+
+      - name: Build site
+        run: npm run build
+        working-directory: creative-mobile-new-year-website
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: creative-mobile-new-year-website/dist
+
+      - name: Deploy to Pages
+        uses: actions/deploy-pages@v4
