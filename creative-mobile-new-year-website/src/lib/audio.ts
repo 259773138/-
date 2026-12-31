@@ -37,7 +37,10 @@ type NoiseOptions = {
   sweepTo?: number;
 };
 
-const MASTER_LEVEL = 0.2;
+const MASTER_LEVEL = 0.55;
+/** 0.02 秒静音 WAV：iOS/部分浏览器要靠静音 <audio>  autoplay 才肯解锁 Web Audio */
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -47,9 +50,18 @@ class SoundEngine {
   private chimeTimer: number | null = null;
   private enabled = false;
   private forced = false;
+  private announced = false;
+  private pending: SoundName[] = [];
+  private pollTimer: number | null = null;
+  private silentEl: HTMLAudioElement | null = null;
 
   isEnabled(): boolean {
     return this.enabled;
+  }
+
+  /** 音频环境是否真的在出声（未被浏览器自动播放策略挂起） */
+  isRunning(): boolean {
+    return this.ctx?.state === "running";
   }
 
   private getContext(): AudioContext | null {
@@ -65,7 +77,15 @@ class SoundEngine {
       const ctx = new Ctor();
       const master = ctx.createGain();
       master.gain.value = 0;
-      master.connect(ctx.destination);
+      // 密集烟花齐射时用压缩器兜底，音量拉得响也不削波
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 12;
+      comp.ratio.value = 8;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.25;
+      master.connect(comp);
+      comp.connect(ctx.destination);
       this.ctx = ctx;
       this.master = master;
     } catch {
@@ -84,7 +104,7 @@ class SoundEngine {
   /** 一进页面就调用：开启氛围声与音效，并挂好自动解锁监听 */
   forceEnable(): void {
     if (this.forced) {
-      if (this.ctx) void this.ctx.resume().catch(() => undefined);
+      this.ensureRunning();
       return;
     }
     this.forced = true;
@@ -92,50 +112,105 @@ class SoundEngine {
 
     const ctx = this.getContext();
     if (!ctx || !this.master) return;
-    void ctx.resume().catch(() => undefined);
+    this.rampMaster(0.3);
+    this.startPad();
+    this.scheduleChimes(3200);
+    this.installUnlock();
+    this.startSilentAudio();
+    this.ensureRunning();
+    // 某些浏览器让 resume() 处于 pending，轮询直到真正 running
+    this.pollTimer = window.setInterval(() => {
+      if (ctx.state === "running") {
+        this.announce();
+        if (this.pollTimer !== null) {
+          window.clearInterval(this.pollTimer);
+          this.pollTimer = null;
+        }
+      } else {
+        void ctx.resume().catch(() => undefined);
+      }
+    }, 600);
+  }
 
+  private rampMaster(seconds: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.master) return;
     const t = ctx.currentTime;
     const g = this.master.gain;
     g.cancelScheduledValues(t);
     g.setValueAtTime(Math.max(0.0001, g.value), t);
-    g.linearRampToValueAtTime(MASTER_LEVEL, t + 1.4);
-    this.startPad();
-    this.scheduleChimes(3200);
-    this.installUnlock();
+    g.linearRampToValueAtTime(MASTER_LEVEL, t + seconds);
+  }
+
+  /** 静音 <audio> 自动播放是 iOS 上解锁音频会话的经典做法 */
+  private startSilentAudio(): void {
+    if (this.silentEl || typeof document === "undefined") return;
+    try {
+      const el = document.createElement("audio");
+      el.setAttribute("playsinline", "");
+      el.muted = true;
+      el.autoplay = true;
+      el.loop = true;
+      el.src = SILENT_WAV;
+      document.body.appendChild(el);
+      void el
+        .play()
+        .then(() => this.ensureRunning())
+        .catch(() => undefined);
+      this.silentEl = el;
+    } catch {
+      /* 不支持就靠手势解锁 */
+    }
+  }
+
+  /** 排队：浏览器挂起期间错过的烟花音效，解锁后补播，不让第一朵哑掉 */
+  private queue(name: SoundName): void {
+    if (name !== "bigboom" && name !== "boom" && name !== "midnight" && name !== "finale" && name !== "launch") return;
+    if (this.announced) return;
+    if (this.pending.length >= 5) this.pending.shift();
+    this.pending.push(name);
+  }
+
+  private ensureRunning(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (ctx.state === "running") {
+      this.announce();
+      return;
+    }
+    void ctx
+      .resume()
+      .then(() => {
+        if (ctx.state === "running") this.announce();
+      })
+      .catch(() => undefined);
+  }
+
+  /** 解锁成功后：补齐音量、补播队列，并通知页面可以重放完整演出了 */
+  private announce(): void {
+    if (this.announced) return;
+    this.announced = true;
+    this.rampMaster(0.2);
+    if (this.padSources.length === 0) this.startPad();
+    const queued = this.pending.filter((n) => n !== "launch").slice(0, 2);
+    this.pending = [];
+    queued.forEach((name, i) => {
+      window.setTimeout(() => this.play(name), 80 + i * 260);
+    });
+    window.dispatchEvent(new Event("sound-unlocked"));
   }
 
   /**
    * 浏览器的自动播放策略会让 AudioContext 处于 suspended。
-   * 在第一次（以及之后每次必要的）用户交互里立刻 resume，并补齐音量与底噪，
-   * 这样撕历、轻点夜空这类必然会发生的动作就是解锁点，无需任何开关。
+   * 任何一次用户交互都立刻 resume，并补齐音量、底噪与错过的音效。
    */
   private installUnlock(): void {
     if (typeof window === "undefined") return;
-    const unlock = () => {
-      const ctx = this.ctx;
-      if (!ctx) return;
-      if (ctx.state === "running") {
-        if (this.padSources.length === 0) this.startPad();
-        return;
-      }
-      void ctx
-        .resume()
-        .then(() => {
-          if (this.master) {
-            const t = ctx.currentTime;
-            const g = this.master.gain;
-            g.cancelScheduledValues(t);
-            g.setValueAtTime(Math.max(0.0001, g.value), t);
-            g.linearRampToValueAtTime(MASTER_LEVEL, t + 0.6);
-          }
-          if (this.padSources.length === 0) this.startPad();
-        })
-        .catch(() => undefined);
-    };
+    const unlock = () => this.ensureRunning();
     const opts: AddEventListenerOptions = { capture: true, passive: true };
-    window.addEventListener("pointerdown", unlock, opts);
-    window.addEventListener("touchstart", unlock, opts);
-    window.addEventListener("keydown", unlock, opts);
+    for (const type of ["pointerdown", "touchstart", "mousedown", "click", "keydown", "wheel", "scroll"]) {
+      window.addEventListener(type, unlock, opts);
+    }
     document.addEventListener("visibilitychange", unlock);
   }
 
@@ -327,9 +402,10 @@ class SoundEngine {
     if (!this.enabled) return;
     const ctx = this.ctx;
     if (!ctx) return;
-    // 被浏览器挂起时不堆叠音效节点，等自动解锁后自然恢复
+    // 被浏览器挂起时不堆叠音效节点，先排队，解锁后补播
     if (ctx.state !== "running") {
-      void ctx.resume().catch(() => undefined);
+      this.queue(name);
+      this.ensureRunning();
       return;
     }
 
@@ -400,39 +476,42 @@ class SoundEngine {
       }
       case "launch": {
         // 火箭升空的 whoosh：上扫噪声 + 一段滑音
-        this.noiseBurst({ dur: 0.58, freq: 700, sweepTo: 4200, gain: 0.042, q: 0.7 });
-        this.tone(280, { dur: 0.52, gain: 0.022, type: "sine", glideTo: 1040 });
+        this.noiseBurst({ dur: 0.58, freq: 900, sweepTo: 4600, gain: 0.11, q: 0.7 });
+        this.tone(420, { dur: 0.52, gain: 0.07, type: "triangle", glideTo: 1450 });
         break;
       }
       case "boom": {
-        // 低频轰鸣 + 碎裂的高频，像一朵花在头顶绽开
-        this.tone(92, { dur: 1.7, gain: 0.17, type: "sine", glideTo: 38 });
-        this.noiseBurst({ dur: 0.72, freq: 520, sweepTo: 90, gain: 0.095, q: 0.6, type: "lowpass" });
-        this.noiseBurst({ dur: 0.95, freq: 2800, gain: 0.032, q: 0.8 });
+        // 中频「啪」+ 短促下坠 + 碎裂高频：手机小喇叭也听得见
+        this.noiseBurst({ dur: 0.14, freq: 1500, sweepTo: 500, gain: 0.3, q: 0.7 });
+        this.tone(210, { dur: 0.85, gain: 0.3, type: "triangle", glideTo: 95 });
+        this.tone(320, { delay: 0.02, dur: 0.5, gain: 0.12, type: "sine", glideTo: 140 });
+        this.noiseBurst({ dur: 0.85, freq: 2600, gain: 0.1, q: 0.7 });
+        this.noiseBurst({ dur: 0.6, freq: 600, sweepTo: 160, gain: 0.14, q: 0.6, type: "lowpass" });
         break;
       }
       case "bigboom": {
-        this.tone(73.42, { dur: 3.6, gain: 0.26, type: "sine", glideTo: 30 });
-        this.tone(146.83, { dur: 2.4, gain: 0.09 });
-        this.noiseBurst({ dur: 1.35, freq: 640, sweepTo: 70, gain: 0.145, q: 0.6, type: "lowpass" });
-        this.noiseBurst({ dur: 1.7, freq: 3200, gain: 0.05, q: 0.8 });
+        this.noiseBurst({ dur: 0.22, freq: 1900, sweepTo: 420, gain: 0.42, q: 0.65 });
+        this.tone(190, { dur: 2.2, gain: 0.44, type: "triangle", glideTo: 70 });
+        this.tone(285, { delay: 0.02, dur: 1.4, gain: 0.2, type: "sine", glideTo: 110 });
+        this.noiseBurst({ dur: 1.5, freq: 900, sweepTo: 180, gain: 0.28, q: 0.6, type: "lowpass" });
+        this.noiseBurst({ dur: 1.8, freq: 3400, gain: 0.14, q: 0.7 });
         [587.33, 739.99, 880, 1108.73, 1318.51].forEach((freq, i) => {
-          this.tone(freq, { delay: 0.18 + i * 0.13, dur: 3.6, gain: 0.048, pan: i % 2 ? 0.3 : -0.3 });
+          this.tone(freq, { delay: 0.18 + i * 0.13, dur: 3.6, gain: 0.09, pan: i % 2 ? 0.3 : -0.3 });
         });
         break;
       }
       case "finale": {
-        this.tone(73.42, { dur: 5.5, gain: 0.2 });
+        this.tone(220, { dur: 5.5, gain: 0.26, type: "triangle" });
         [587.33, 739.99, 880, 1174.66, 1479.98].forEach((freq, i) => {
-          this.tone(freq, { delay: i * 0.1, dur: 4.6, gain: 0.055, pan: i % 2 ? 0.35 : -0.35 });
+          this.tone(freq, { delay: i * 0.1, dur: 4.6, gain: 0.09, pan: i % 2 ? 0.35 : -0.35 });
         });
         for (let i = 0; i < 14; i += 1) {
           this.noiseBurst({
             delay: i * 0.16,
             dur: 0.16,
-            freq: 900 + Math.random() * 2600,
-            gain: 0.05,
-            q: 1.2,
+            freq: 1100 + Math.random() * 2400,
+            gain: 0.16,
+            q: 0.9,
           });
         }
         break;

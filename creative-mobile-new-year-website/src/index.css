@@ -2660,3 +2660,17 @@ input {
   cursor: default;
   pointer-events: none;
 }
+
+.fw-opening-tap {
+  margin-top: 4px;
+  font-family: var(--f-sans);
+  font-size: 10px !important;
+  letter-spacing: 0.2em !important;
+  color: rgba(247, 240, 226, 0.55) !important;
+  text-shadow: none !important;
+  animation: fw-tap-breathe 1.8s ease-in-out infinite;
+}
+@keyframes fw-tap-breathe {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}

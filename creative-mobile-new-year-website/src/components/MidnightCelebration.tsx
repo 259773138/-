@@ -120,6 +120,7 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
   const [hero, setHero] = useState(false);
   const [words, setWords] = useState<WordReveal[]>([]);
   const [phase, setPhase] = useState<"opening" | "show" | "finale" | "done">("opening");
+  const [audioReady, setAudioReady] = useState<boolean>(() => sound.isRunning());
 
   useEffect(() => {
     const root = rootRef.current;
@@ -130,6 +131,7 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const startedAt = performance.now();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let w = 0;
     let h = 0;
@@ -516,11 +518,28 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
     };
     hit.addEventListener("pointerdown", onHit);
 
+    /**
+     * 音频被浏览器自动播放策略挡住时，演出会先静默地放。
+     * 用户第一次触碰页面后音频解锁，立刻从头重放一遍完整烟花，
+     * 保证第一个大烟花和所有祝福爆炸都带声音。
+     */
+    const onUnlocked = () => {
+      setAudioReady(true);
+      if (runId === 0 && performance.now() - startedAt < 6000) {
+        setHero(false);
+        setWords([]);
+        setPhase("opening");
+        setRunId((n) => n + 1);
+      }
+    };
+    window.addEventListener("sound-unlocked", onUnlocked);
+
     return () => {
       live = false;
       cancelAnimationFrame(raf);
       for (const id of timers) window.clearTimeout(id);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("sound-unlocked", onUnlocked);
       hit.removeEventListener("pointerdown", onHit);
       root.style.transform = "";
       flashEl.style.opacity = "0";
@@ -584,6 +603,9 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
           >
             <span>2027 · 00:00</span>
             <span>零点到了</span>
+            {!audioReady && (
+              <span className="fw-opening-tap">轻点一下 · 让烟花响起来</span>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -608,7 +630,9 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
         </AnimatePresence>
       </div>
 
-      <p className="celebration-hint fw-hint">轻点夜空 · 替新年再放一朵</p>
+      <p className="celebration-hint fw-hint">
+        {audioReady ? "轻点夜空 · 替新年再放一朵" : "轻点屏幕 · 让烟花响起来"}
+      </p>
 
       <div className="celebration-content fw-content">
         <motion.div
