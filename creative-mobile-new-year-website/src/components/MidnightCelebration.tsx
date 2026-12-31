@@ -227,6 +227,17 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
           }
         })
         .catch(() => undefined);
+      if (reduce) {
+        // 减弱动效时没有 canvas 帧循环，用计时器收起静态版彩蛋
+        timers.push(
+          window.setTimeout(() => {
+            if (live) {
+              modeRef.current = "auto";
+              setSecret(false);
+            }
+          }, 7200)
+        );
+      }
       setSecret(true);
       setHintOn(false);
       sound.play("secret");
@@ -308,6 +319,11 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
     const hintTimer = window.setTimeout(() => {
       if (live) setHintOn(true);
     }, SECRET_HINT_DELAY);
+
+    /* 预览：?in=10&secret=1 直接看彩蛋（与 ?in=10 一样只是预览参数） */
+    if (new URLSearchParams(window.location.search).get("secret") === "1") {
+      timers.push(window.setTimeout(() => startSecret(), 240));
+    }
 
     if (!reduce) {
       const frame = (now: number) => {
