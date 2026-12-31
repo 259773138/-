@@ -509,7 +509,7 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
               transition={{ duration: 0.7, ease: "easeOut" }}
             >
               <p className="secret-kicker">隐藏签 · 第 2027 支</p>
-              <p className="secret-line">宜 · 把「喜欢你」这件事，再坚持一年</p>
+              <p className="secret-line">宜 · 把这一年，过成自己喜欢的样子</p>
               <p className="secret-line dim">
                 忌 · 把委屈只说给夜空听，夜空会替我心疼
               </p>
