@@ -1,6 +1,7 @@
 /**
  * 极轻的氛围声与交互音效，全部由 Web Audio 实时合成，不加载任何音频文件。
- * 默认静音，只有用户点了右上角的「声音」才创建 AudioContext。
+ * 声音强制常开：一进页面就创建 AudioContext，不接受任何关闭请求；
+ * 浏览器若拦截自动播放，则在用户第一次触碰页面的瞬间自动解锁。
  */
 export type SoundName =
   | "tear"
@@ -43,9 +44,9 @@ class SoundEngine {
   private master: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private padSources: AudioScheduledSourceNode[] = [];
-  private padGain: GainNode | null = null;
   private chimeTimer: number | null = null;
   private enabled = false;
+  private forced = false;
 
   isEnabled(): boolean {
     return this.enabled;
@@ -74,54 +75,68 @@ class SoundEngine {
     return this.ctx;
   }
 
+  /** 强制常开：关闭请求一律忽略，只保留开启语义。 */
   async setEnabled(on: boolean): Promise<void> {
-    if (on === this.enabled) {
-      if (on && this.ctx) {
-        try {
-          await this.ctx.resume();
-        } catch {
-          /* 忽略 */
-        }
-      }
+    if (!on) return;
+    this.forceEnable();
+  }
+
+  /** 一进页面就调用：开启氛围声与音效，并挂好自动解锁监听 */
+  forceEnable(): void {
+    if (this.forced) {
+      if (this.ctx) void this.ctx.resume().catch(() => undefined);
       return;
     }
+    this.forced = true;
+    this.enabled = true;
 
-    this.enabled = on;
+    const ctx = this.getContext();
+    if (!ctx || !this.master) return;
+    void ctx.resume().catch(() => undefined);
 
-    if (on) {
-      const ctx = this.getContext();
-      if (!ctx || !this.master) {
-        this.enabled = false;
+    const t = ctx.currentTime;
+    const g = this.master.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(Math.max(0.0001, g.value), t);
+    g.linearRampToValueAtTime(MASTER_LEVEL, t + 1.4);
+    this.startPad();
+    this.scheduleChimes(3200);
+    this.installUnlock();
+  }
+
+  /**
+   * 浏览器的自动播放策略会让 AudioContext 处于 suspended。
+   * 在第一次（以及之后每次必要的）用户交互里立刻 resume，并补齐音量与底噪，
+   * 这样撕历、轻点夜空这类必然会发生的动作就是解锁点，无需任何开关。
+   */
+  private installUnlock(): void {
+    if (typeof window === "undefined") return;
+    const unlock = () => {
+      const ctx = this.ctx;
+      if (!ctx) return;
+      if (ctx.state === "running") {
+        if (this.padSources.length === 0) this.startPad();
         return;
       }
-      try {
-        await ctx.resume();
-      } catch {
-        /* 忽略 */
-      }
-      const t = ctx.currentTime;
-      const g = this.master.gain;
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(Math.max(0.0001, g.value), t);
-      g.linearRampToValueAtTime(MASTER_LEVEL, t + 1.4);
-      this.startPad();
-      this.scheduleChimes(3200);
-      return;
-    }
-
-    const ctx = this.ctx;
-    if (ctx && this.master) {
-      const t = ctx.currentTime;
-      const g = this.master.gain;
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(Math.max(0.0001, g.value), t);
-      g.linearRampToValueAtTime(0.0001, t + 0.5);
-    }
-    this.stopPad(0.7);
-    if (this.chimeTimer !== null) {
-      window.clearTimeout(this.chimeTimer);
-      this.chimeTimer = null;
-    }
+      void ctx
+        .resume()
+        .then(() => {
+          if (this.master) {
+            const t = ctx.currentTime;
+            const g = this.master.gain;
+            g.cancelScheduledValues(t);
+            g.setValueAtTime(Math.max(0.0001, g.value), t);
+            g.linearRampToValueAtTime(MASTER_LEVEL, t + 0.6);
+          }
+          if (this.padSources.length === 0) this.startPad();
+        })
+        .catch(() => undefined);
+    };
+    const opts: AddEventListenerOptions = { capture: true, passive: true };
+    window.addEventListener("pointerdown", unlock, opts);
+    window.addEventListener("touchstart", unlock, opts);
+    window.addEventListener("keydown", unlock, opts);
+    document.addEventListener("visibilitychange", unlock);
   }
 
   /** 一声很长的暖色底噪和弦：D 大调叠加，音量极低 */
@@ -181,44 +196,6 @@ class SoundEngine {
     padGain.gain.linearRampToValueAtTime(0.55, t + 4);
 
     this.padSources = sources;
-    this.padGain = padGain;
-  }
-
-  private stopPad(fade: number): void {
-    const ctx = this.ctx;
-    const sources = this.padSources;
-    const padGain = this.padGain;
-    this.padSources = [];
-    this.padGain = null;
-    if (!ctx || sources.length === 0) return;
-
-    if (padGain) {
-      const t = ctx.currentTime;
-      const g = padGain.gain;
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(Math.max(0.0001, g.value), t);
-      g.exponentialRampToValueAtTime(0.0001, t + fade);
-    }
-
-    window.setTimeout(() => {
-      for (const source of sources) {
-        try {
-          source.stop();
-        } catch {
-          /* 已停止 */
-        }
-        try {
-          source.disconnect();
-        } catch {
-          /* 忽略 */
-        }
-      }
-      try {
-        padGain?.disconnect();
-      } catch {
-        /* 忽略 */
-      }
-    }, fade * 1000 + 100);
   }
 
   private scheduleChimes(delay: number): void {
@@ -350,8 +327,10 @@ class SoundEngine {
     if (!this.enabled) return;
     const ctx = this.ctx;
     if (!ctx) return;
-    if (ctx.state === "suspended") {
+    // 被浏览器挂起时不堆叠音效节点，等自动解锁后自然恢复
+    if (ctx.state !== "running") {
       void ctx.resume().catch(() => undefined);
+      return;
     }
 
     switch (name) {

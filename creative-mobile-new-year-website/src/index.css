@@ -2654,3 +2654,9 @@ input {
   letter-spacing: 0.5em;
   color: rgba(255, 230, 184, 0.85);
 }
+
+/* 声音强制常开：右上角只是状态提示，不拦截任何点击 */
+.sound-toggle.is-forced {
+  cursor: default;
+  pointer-events: none;
+}

@@ -16,6 +16,7 @@ import Hero from "@/components/sections/Hero";
 import LetterSection, { Closing } from "@/components/sections/LetterSection";
 import Prologue from "@/components/sections/Prologue";
 import WishSection from "@/components/sections/WishSection";
+import { sound } from "@/lib/audio";
 import { fxSparks } from "@/lib/fx";
 import { TARGET_TS, TimeProvider } from "@/lib/time";
 
@@ -138,7 +139,7 @@ function Experience() {
 
       <TopBar visible={chromeVisible} />
       <ScrollProgress visible={chromeVisible} />
-      {/* 开场撕历时先不显示声音开关，避免小屏上压住倒计时；进入正文后再出现 */}
+      {/* 声音强制常开；开场撕历时先不显示状态指示，避免小屏上压住倒计时 */}
       {!showIntro && <SoundToggle />}
 
       <main
@@ -171,6 +172,11 @@ function Experience() {
 }
 
 export default function App() {
+  /** 音效强制常开：进入页面就起音频环境，并在首次触碰时自动解锁 */
+  useEffect(() => {
+    sound.forceEnable();
+  }, []);
+
   return (
     <TimeProvider>
       <Experience />
