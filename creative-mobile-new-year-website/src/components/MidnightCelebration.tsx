@@ -3,150 +3,149 @@ import { AnimatePresence, motion } from "framer-motion";
 import { sound } from "@/lib/audio";
 import { GOLD_COLORS, haptic } from "@/lib/fx";
 
-type Firework = {
+/* ------------------------------------------------------------------ */
+/*  零点烟花大秀                                                        */
+/*  第一个大烟花独自升空、炸出「吕月欣 · 新年快乐」                     */
+/*  之后一排一排的小烟花连续发射爆炸，每朵炸出一个四字祝福               */
+/* ------------------------------------------------------------------ */
+
+const GOLD = GOLD_COLORS;
+const MINT = ["#9ad6cf", "#d7f3ec", "#eafff9", "#7bc0ba"];
+const ROSE = ["#ffb7a0", "#ffd6c2", "#f5b95a", "#fff0dd"];
+const ICE = ["#cfe4ff", "#ffffff", "#9ad6cf", "#ffe6b8"];
+const WARM = ["#f5b95a", "#ffd79a", "#fff3d6", "#e9a23b", "#ffcf6b"];
+const SPARK = ["#ffffff", "#fff3d6", "#ffd79a"];
+
+/** 18 个四字祝福，六排 × 三朵 */
+const WORDS = [
+  "天天开心", "万事如意", "蒸蒸日上",
+  "平安顺遂", "所求皆愿", "所行坦途",
+  "好吃好睡", "前程似锦", "笑口常开",
+  "岁岁平安", "有光有梦", "自在从容",
+  "好运连连", "星光满载", "得偿所愿",
+  "心有所喜", "日日是好", "被爱包围",
+];
+
+type BurstKind = "peony" | "ring" | "willow" | "crackle" | "palm" | "double";
+
+type BurstSpec = {
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-  size: number;
-  color: string;
-  gravity: number;
-  drag: number;
-};
-
-const FW_PALETTE = ["#f5b95a", "#ffd79a", "#fff3d6", "#f7f0e2", "#9ad6cf", "#e9a23b"];
-
-type ScheduledBurst = {
-  t: number;
-  x: number;
-  y: number;
+  kind: BurstKind;
   palette: string[];
   count: number;
   power: number;
 };
 
-const PLAN: ScheduledBurst[] = [
-  { t: 420, x: 0.5, y: 0.3, palette: GOLD_COLORS, count: 72, power: 1.2 },
-  { t: 980, x: 0.2, y: 0.26, palette: FW_PALETTE, count: 46, power: 0.95 },
-  { t: 1500, x: 0.8, y: 0.22, palette: FW_PALETTE, count: 50, power: 1.0 },
-  { t: 2160, x: 0.34, y: 0.4, palette: GOLD_COLORS, count: 46, power: 0.9 },
-  { t: 2820, x: 0.68, y: 0.36, palette: FW_PALETTE, count: 52, power: 1.0 },
-  { t: 3560, x: 0.5, y: 0.2, palette: GOLD_COLORS, count: 60, power: 1.1 },
-  { t: 4380, x: 0.16, y: 0.34, palette: FW_PALETTE, count: 44, power: 0.9 },
-  { t: 5140, x: 0.84, y: 0.3, palette: GOLD_COLORS, count: 48, power: 0.95 },
-  { t: 5980, x: 0.42, y: 0.26, palette: FW_PALETTE, count: 46, power: 0.9 },
-  { t: 6760, x: 0.62, y: 0.24, palette: FW_PALETTE, count: 42, power: 0.85 },
-];
-
-/* ------------------------------------------------------------------ */
-/*  零点隐藏彩蛋：长按夜空，星屑会聚成一个「欣」字，再散成一朵大花      */
-/* ------------------------------------------------------------------ */
-const GLYPH_TEXT = "欣";
-const GLYPH_CENTER_Y = 0.33;
-const LONG_PRESS_MS = 900;
-const GLYPH_DELAY_MAX = 900;
-const GLYPH_FLY_MS = 1400;
-const GLYPH_FLY_RANDOM = 700;
-const GLYPH_HOLD_MS = 3400;
-const SECRET_HINT_DELAY = 9000;
-
-type GlyphDot = {
-  sx: number;
-  sy: number;
-  tx: number;
-  ty: number;
-  x: number;
-  y: number;
-  delay: number;
-  dur: number;
-  size: number;
+type Rocket = {
+  x0: number;
+  x1: number;
+  y1: number;
+  t0: number;
+  fly: number;
   color: string;
-  seed: number;
+  spec: BurstSpec;
+  big?: boolean;
+  word?: string;
+  wobble: number;
 };
 
-const glyphFont = (size: number) =>
-  `400 ${Math.round(size)}px "Ma Shan Zheng","Kaiti SC","STKaiti","KaiTi","Noto Serif SC",serif`;
+type Particle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  size: number;
+  sprite: HTMLCanvasElement;
+  gravity: number;
+  drag: number;
+  seed: number;
+  flick: boolean;
+};
 
-/** 把一个字拆成像素点，作为星屑汇聚的目标位置 */
-function sampleGlyph(
-  text: string,
-  cx: number,
-  cy: number,
-  size: number,
-  step: number
-): Array<{ x: number; y: number }> {
-  if (typeof document === "undefined") return [];
-  const font = glyphFont(size);
-  const off = document.createElement("canvas");
-  const octx = off.getContext("2d");
-  if (!octx) return [];
+type Wave = {
+  x: number;
+  y: number;
+  life: number;
+  max: number;
+  power: number;
+  color: string;
+};
 
-  const pad = Math.round(size * 0.16);
-  octx.font = font;
-  const metrics = octx.measureText(text);
-  const width = Math.max(1, Math.ceil(metrics.width) + pad * 2);
-  const height = Math.max(1, Math.ceil(size * 1.35));
-  off.width = width;
-  off.height = height;
+type WordReveal = { id: number; text: string; x: number; y: number };
 
-  octx.font = font;
-  octx.textAlign = "left";
-  octx.textBaseline = "middle";
-  octx.fillStyle = "#ffffff";
-  octx.fillText(text, pad, height / 2);
+const MAX_PARTICLES = 2800;
+const SPRITES = new Map<string, HTMLCanvasElement>();
 
-  const data = octx.getImageData(0, 0, width, height).data;
-  const points: Array<{ x: number; y: number }> = [];
-  for (let y = 0; y < height; y += step) {
-    for (let x = 0; x < width; x += step) {
-      if (data[(y * width + x) * 4 + 3] > 120) {
-        points.push({ x: cx - width / 2 + x, y: cy - height / 2 + y });
-      }
-    }
-  }
-  return points;
+function hexToRgba(hex: string, alpha: number): string {
+  const value = hex.replace("#", "");
+  const full = value.length === 3
+    ? value.split("").map((c) => c + c).join("")
+    : value;
+  const n = parseInt(full, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
-/**
- * 零点整才会自己出现的祝庆层。
- * 不铺满爆炸烟花：细金线与星屑在夜空里慢慢绽开，轻点还能再放一朵。
- * 彩蛋：长按夜空约 1 秒，星屑会拼出一个「欣」字，并留下一支隐藏签。
- */
-export default function MidnightCelebration({ onClose }: { onClose: () => void }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const hitRef = useRef<HTMLDivElement | null>(null);
-  const glyphsRef = useRef<GlyphDot[]>([]);
-  const modeRef = useRef<"auto" | "secret">("auto");
-  const secretAtRef = useRef(0);
-  const releasedRef = useRef(false);
+/** 预生成柔光星点贴图，比逐帧 shadowBlur 快得多，光晕也更漂亮 */
+function spriteFor(color: string): HTMLCanvasElement {
+  const cached = SPRITES.get(color);
+  if (cached) return cached;
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext("2d");
+  if (g) {
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(0.1, color);
+    grad.addColorStop(0.3, hexToRgba(color, 0.45));
+    grad.addColorStop(0.65, hexToRgba(color, 0.1));
+    grad.addColorStop(1, hexToRgba(color, 0));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+  }
+  SPRITES.set(color, c);
+  return c;
+}
 
-  const [secret, setSecret] = useState(false);
-  const [hintOn, setHintOn] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+export default function MidnightCelebration({ onClose }: { onClose: () => void }) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const flashRef = useRef<HTMLDivElement | null>(null);
+  const hitRef = useRef<HTMLDivElement | null>(null);
+
+  const [runId, setRunId] = useState(0);
+  const [hero, setHero] = useState(false);
+  const [words, setWords] = useState<WordReveal[]>([]);
+  const [phase, setPhase] = useState<"opening" | "show" | "finale" | "done">("opening");
 
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setReduceMotion(reduce);
-
-    sound.play("midnight");
-    haptic([12, 70, 22]);
-
+    const root = rootRef.current;
     const canvas = canvasRef.current;
+    const flashEl = flashRef.current;
     const hit = hitRef.current;
-    if (!canvas || !hit) return;
+    if (!root || !canvas || !flashEl || !hit) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let w = 0;
     let h = 0;
     let dpr = 1;
-    let particles: Firework[] = [];
     let raf = 0;
     let last = 0;
     let live = true;
+    let shake = 0;
+    let flash = 0;
+    let rainUntil = 0;
+    let lastLaunchSound = 0;
+    let wordId = 0;
     const timers: number[] = [];
+    let particles: Particle[] = [];
+    let rockets: Rocket[] = [];
+    let waves: Wave[] = [];
 
     const resize = () => {
       w = window.innerWidth;
@@ -155,393 +154,467 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
       canvas.width = Math.max(1, Math.round(w * dpr));
       canvas.height = Math.max(1, Math.round(h * dpr));
     };
+    resize();
+    window.addEventListener("resize", resize);
 
-    const burstAt = (
-      x: number,
-      y: number,
-      palette: string[],
-      count = 48,
-      power = 1
-    ) => {
+    const later = (fn: () => void, ms: number) => {
+      timers.push(window.setTimeout(() => { if (live) fn(); }, ms));
+    };
+
+    const push = (p: Particle) => {
+      if (particles.length >= MAX_PARTICLES) return;
+      particles.push(p);
+    };
+
+    /** 一次爆炸：多种花型 + 冲击波 + 闪光 + 震动 */
+    const burst = (spec: BurstSpec, opts: { big?: boolean; quiet?: boolean } = {}) => {
+      const scale = reduce ? 0.38 : 1;
+      const count = Math.round(spec.count * scale);
+      const { x, y, kind, palette, power } = spec;
+
+      waves.push({ x, y, life: opts.big ? 1.5 : 0.85, max: opts.big ? 1.5 : 0.85, power: (opts.big ? 2.3 : 1.15) * power, color: opts.big ? "#ffe6b8" : palette[0] });
+      if (opts.big) {
+        waves.push({ x, y, life: 1.1, max: 1.1, power: 1.5 * power, color: "#f5b95a" });
+      }
+      flash = Math.max(flash, opts.big ? 1 : 0.3);
+      if (!reduce) shake = Math.max(shake, opts.big ? 18 : 5.5);
+
+      if (!opts.quiet) {
+        sound.play(opts.big ? "bigboom" : "boom");
+        haptic(opts.big ? [22, 46, 18] : 7);
+      }
+
       for (let i = 0; i < count; i += 1) {
-        if (particles.length > 760) particles.shift();
-        const angle = Math.random() * Math.PI * 2;
-        const ring = i < count * 0.35 ? 0.92 : 0.5;
-        const speed = (0.22 + Math.random() * 0.78) * 250 * power * ring;
-        const maxLife = 0.9 + Math.random() * 0.9;
-        particles.push({
-          x,
-          y,
+        let angle = Math.random() * Math.PI * 2;
+        let speed = (0.55 + Math.random() * 0.45) * 235 * power;
+        let gravity = 62;
+        let drag = 1.05;
+        let max = 1.15 + Math.random() * 0.95;
+        let size = 3.4 + Math.random() * 3.4;
+        let color = palette[Math.floor(Math.random() * palette.length)];
+        let flick = false;
+
+        switch (kind) {
+          case "ring": {
+            angle = (i / Math.max(1, count)) * Math.PI * 2;
+            speed = 215 * power * (0.94 + Math.random() * 0.12);
+            gravity = 34;
+            drag = 0.8;
+            break;
+          }
+          case "willow": {
+            speed = (0.35 + Math.random() * 0.55) * 165 * power;
+            gravity = 118;
+            drag = 0.48;
+            max = 2.4 + Math.random() * 1.5;
+            size = 3 + Math.random() * 2.6;
+            color = GOLD[Math.floor(Math.random() * GOLD.length)];
+            break;
+          }
+          case "crackle": {
+            speed = (0.3 + Math.random() * 0.9) * 185 * power;
+            max = 0.32 + Math.random() * 0.5;
+            size = 1.8 + Math.random() * 2.2;
+            color = SPARK[Math.floor(Math.random() * SPARK.length)];
+            flick = true;
+            drag = 1.6;
+            break;
+          }
+          case "palm": {
+            const arm = i % 7;
+            angle = (arm / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+            speed = (0.5 + Math.random() * 0.5) * 265 * power;
+            gravity = 74;
+            drag = 0.72;
+            max = 1.7 + Math.random() * 0.9;
+            break;
+          }
+          case "double": {
+            const inner = i > count * 0.55;
+            if (inner) {
+              speed = (0.25 + Math.random() * 0.4) * 180 * power;
+              color = ICE[Math.floor(Math.random() * ICE.length)];
+              size *= 0.8;
+            } else {
+              speed = (0.65 + Math.random() * 0.45) * 260 * power;
+              color = GOLD[Math.floor(Math.random() * GOLD.length)];
+            }
+            gravity = 58;
+            drag = 0.9;
+            break;
+          }
+          default:
+            break;
+        }
+
+        push({
+          x, y,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: maxLife,
-          maxLife,
-          size: 0.8 + Math.random() * 1.7,
-          color: palette[Math.floor(Math.random() * palette.length)],
-          gravity: 58,
-          drag: 1.15,
+          vy: Math.sin(angle) * speed * (kind === "ring" ? 0.58 : 1),
+          life: max,
+          max,
+          size,
+          sprite: spriteFor(color),
+          gravity,
+          drag,
+          seed: Math.random() * 6.28,
+          flick,
         });
       }
     };
 
-    const buildGlyphs = () => {
-      const size = Math.min(w, h) * 0.44;
-      const step = Math.max(3, Math.round(size / 78));
-      const points = sampleGlyph(GLYPH_TEXT, w / 2, h * GLYPH_CENTER_Y, size, step);
-      const radius = Math.max(w, h) * 0.6;
-      glyphsRef.current = points.map((p) => {
-        const angle = Math.random() * Math.PI * 2;
-        return {
-          sx: p.x + Math.cos(angle) * radius,
-          sy: p.y + Math.sin(angle) * radius,
-          tx: p.x,
-          ty: p.y,
-          x: p.x,
-          y: p.y,
-          delay: Math.random() * GLYPH_DELAY_MAX,
-          dur: GLYPH_FLY_MS + Math.random() * GLYPH_FLY_RANDOM,
-          size: 0.8 + Math.random() * 1.5,
-          color: GOLD_COLORS[Math.floor(Math.random() * GOLD_COLORS.length)],
-          seed: Math.random() * Math.PI * 2,
-        };
+    /** 一发火箭：从底部升空，按设定时间到达目标点后爆炸 */
+    const launch = (
+      spec: BurstSpec,
+      opts: { fly?: number; big?: boolean; word?: string; silent?: boolean } = {}
+    ) => {
+      const now = performance.now();
+      if (!opts.silent && now - lastLaunchSound > 95) {
+        sound.play("launch");
+        lastLaunchSound = now;
+      }
+      rockets.push({
+        x0: spec.x + (Math.random() - 0.5) * 14,
+        x1: spec.x,
+        y1: spec.y,
+        t0: now,
+        fly: opts.fly ?? 950,
+        color: spec.palette[0],
+        spec,
+        big: opts.big,
+        word: opts.word,
+        wobble: Math.random() * 6.28,
       });
     };
 
-    const startSecret = () => {
-      if (modeRef.current === "secret") return;
-      modeRef.current = "secret";
-      releasedRef.current = false;
-      secretAtRef.current = performance.now();
-      buildGlyphs();
-      // 书法字体若刚加载完，用真正的字形再采样一次（只在刚触发的瞬间）
-      const fonts = document.fonts as FontFaceSet | undefined;
-      void fonts
-        ?.load(glyphFont(Math.min(w, h) * 0.44), GLYPH_TEXT)
-        .then(() => {
-          if (
-            live &&
-            modeRef.current === "secret" &&
-            performance.now() - secretAtRef.current < 600
-          ) {
-            buildGlyphs();
+    const addWord = (text: string, x: number, y: number) => {
+      const id = ++wordId;
+      setWords((list) => [...list, { id, text, x: (x / w) * 100, y: (y / h) * 100 }]);
+      later(() => setWords((list) => list.filter((item) => item.id !== id)), 2700);
+    };
+
+    const frame = (now: number) => {
+      if (!live) return;
+      const dt = last ? Math.min(0.045, (now - last) / 1000) : 0.016;
+      last = now;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = `rgba(0,0,0,${Math.min(0.6, dt * 7.2)})`;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "lighter";
+
+      /* 火箭升空与到点爆炸 */
+      const stillFlying: Rocket[] = [];
+      for (const r of rockets) {
+        const p = (now - r.t0) / r.fly;
+        if (p >= 1) {
+          burst(r.spec, { big: r.big });
+          if (r.big) {
+            setHero(true);
+            later(() => setHero(false), 3900);
+            // 大烟花自带多层：白色闪爆 + 金色柳枝 + 环形 + 碎金
+            burst({ x: r.spec.x, y: r.spec.y, kind: "crackle", palette: SPARK, count: 150, power: 1.25 }, { quiet: true });
+            burst({ x: r.spec.x, y: r.spec.y, kind: "willow", palette: GOLD, count: 90, power: 1.15 }, { quiet: true });
+            burst({ x: r.spec.x, y: r.spec.y, kind: "ring", palette: WARM, count: 80, power: 1.1 }, { quiet: true });
+            flash = 1;
           }
-        })
-        .catch(() => undefined);
-      if (reduce) {
-        // 减弱动效时没有 canvas 帧循环，用计时器收起静态版彩蛋
-        timers.push(
-          window.setTimeout(() => {
-            if (live) {
-              modeRef.current = "auto";
-              setSecret(false);
-            }
-          }, 7200)
-        );
-      }
-      setSecret(true);
-      setHintOn(false);
-      sound.play("secret");
-      haptic([16, 60, 24]);
-    };
-
-    resize();
-    window.addEventListener("resize", resize);
-
-    /* 轻点放一朵；长按约 1 秒触发隐藏彩蛋（所以轻点放在抬起时判定） */
-    let pressTimer = 0;
-    let pressX = 0;
-    let pressY = 0;
-    let downAt = 0;
-    let isDown = false;
-    let fired = false;
-
-    const cancelPress = () => {
-      if (pressTimer) {
-        window.clearTimeout(pressTimer);
-        pressTimer = 0;
-      }
-    };
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (isDown) return;
-      isDown = true;
-      fired = false;
-      pressX = event.clientX;
-      pressY = event.clientY;
-      downAt = performance.now();
-      cancelPress();
-      pressTimer = window.setTimeout(() => {
-        if (isDown && !fired) {
-          fired = true;
-          startSecret();
+          if (r.word) addWord(r.word, r.spec.x, r.spec.y);
+          continue;
         }
-      }, LONG_PRESS_MS);
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      if (!isDown) return;
-      if (
-        Math.abs(event.clientX - pressX) > 12 ||
-        Math.abs(event.clientY - pressY) > 12
-      ) {
-        cancelPress();
+        const ease = 1 - Math.pow(1 - p, 2.05);
+        const y = h + 26 + (r.y1 - h - 26) * ease;
+        const x = r.x0 + (r.x1 - r.x0) * ease + Math.sin(p * 8 + r.wobble) * (1 - p) * 9;
+        const sprite = spriteFor(r.color);
+        const size = r.big ? 30 : 19;
+        ctx.globalAlpha = 0.95;
+        ctx.drawImage(sprite, x - size, y - size, size * 2, size * 2);
+        // 火箭尾迹
+        for (let i = 0; i < (reduce ? 1 : 2); i += 1) {
+          push({
+            x: x + (Math.random() - 0.5) * 4,
+            y: y + 6 + Math.random() * 14,
+            vx: (Math.random() - 0.5) * 26,
+            vy: 40 + Math.random() * 90,
+            life: 0.42 + Math.random() * 0.35,
+            max: 0.8,
+            size: 1.6 + Math.random() * 2,
+            sprite: spriteFor(SPARK[i % SPARK.length]),
+            gravity: 30,
+            drag: 2.4,
+            seed: Math.random() * 6.28,
+            flick: true,
+          });
+        }
+        stillFlying.push(r);
       }
-    };
+      rockets = stillFlying;
 
-    const onPointerUp = (event: PointerEvent) => {
-      if (!isDown) return;
-      const quick = performance.now() - downAt < 420;
-      const moved =
-        Math.abs(event.clientX - pressX) > 12 ||
-        Math.abs(event.clientY - pressY) > 12;
-      cancelPress();
-      isDown = false;
+      /* 冲击波环 */
+      for (const wave of waves) {
+        wave.life -= dt;
+        if (wave.life <= 0) continue;
+        const t = 1 - wave.life / wave.max;
+        const radius = 12 + t * 165 * wave.power;
+        ctx.globalAlpha = (1 - t) * (1 - t) * 0.5;
+        ctx.strokeStyle = wave.color;
+        ctx.lineWidth = Math.max(0.5, 3.2 * (1 - t));
+        ctx.beginPath();
+        ctx.arc(wave.x, wave.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      waves = waves.filter((item) => item.life > 0);
 
-      if (fired || moved || !quick) return;
-      if (modeRef.current === "secret") return;
-      if (reduce) return;
-      burstAt(event.clientX, event.clientY, FW_PALETTE, 42, 0.95);
-      sound.play("spark");
-    };
+      /* 星屑粒子 */
+      for (const p of particles) {
+        p.life -= dt;
+        if (p.life <= 0) continue;
+        const damp = Math.exp(-p.drag * dt);
+        p.vx *= damp;
+        p.vy = p.vy * damp + p.gravity * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        const k = p.life / p.max;
+        const twinkle = p.flick ? 0.55 + 0.45 * Math.sin(now / 42 + p.seed) : 1;
+        ctx.globalAlpha = Math.min(1, k * 1.25) * twinkle;
+        const size = p.size * (0.7 + k * 0.5);
+        ctx.drawImage(p.sprite, p.x - size, p.y - size, size * 2, size * 2);
+      }
+      particles = particles.filter((p) => p.life > 0);
 
-    const onPointerCancel = () => {
-      isDown = false;
-      fired = false;
-      cancelPress();
-    };
-
-    hit.addEventListener("pointerdown", onPointerDown);
-    hit.addEventListener("pointermove", onPointerMove);
-    hit.addEventListener("pointerup", onPointerUp);
-    hit.addEventListener("pointercancel", onPointerCancel);
-
-    /* 彩蛋提示：只在零点祝庆层停留一会儿后才悄悄出现 */
-    const hintTimer = window.setTimeout(() => {
-      if (live) setHintOn(true);
-    }, SECRET_HINT_DELAY);
-
-    /* 预览：?in=10&secret=1 直接看彩蛋（与 ?in=10 一样只是预览参数） */
-    if (new URLSearchParams(window.location.search).get("secret") === "1") {
-      timers.push(window.setTimeout(() => startSecret(), 240));
-    }
-
-    if (!reduce) {
-      const frame = (now: number) => {
-        if (!live) return;
-        const dt = last ? Math.min(0.045, (now - last) / 1000) : 0.016;
-        last = now;
-
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.fillStyle = "rgba(0,0,0,0.15)";
-        ctx.fillRect(0, 0, w, h);
-        ctx.globalCompositeOperation = "lighter";
-
-        for (const p of particles) {
-          p.life -= dt;
-          if (p.life <= 0) continue;
-          const damp = Math.exp(-p.drag * dt);
-          p.vx *= damp;
-          p.vy = p.vy * damp + p.gravity * dt;
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-
-          const k = p.life / p.maxLife;
-          const alpha = Math.min(1, k * 1.3);
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = alpha * 0.22;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.globalAlpha = alpha;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 0.9, 0, Math.PI * 2);
-          ctx.fill();
+      /* 尾声金色星雨 */
+      if (!reduce && now < rainUntil) {
+        for (let i = 0; i < 3; i += 1) {
+          push({
+            x: Math.random() * w,
+            y: -12,
+            vx: (Math.random() - 0.5) * 30,
+            vy: 60 + Math.random() * 120,
+            life: 2.6 + Math.random() * 2.2,
+            max: 4.8,
+            size: 1.6 + Math.random() * 2.4,
+            sprite: spriteFor(GOLD[Math.floor(Math.random() * GOLD.length)]),
+            gravity: 12,
+            drag: 0.1,
+            seed: Math.random() * 6.28,
+            flick: false,
+          });
         }
+      }
 
-        /* 隐藏彩蛋：星屑汇聚成「欣」字，停一会儿，再散开 */
-        if (modeRef.current === "secret") {
-          const elapsed = now - secretAtRef.current;
-          const holdStart =
-            GLYPH_DELAY_MAX + GLYPH_FLY_MS + GLYPH_FLY_RANDOM + GLYPH_HOLD_MS;
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
 
-          if (elapsed > 420) {
-            const k = Math.min(1, (elapsed - 420) / 900);
-            const radius = Math.min(w, h) * 0.44 * 0.95;
-            const grad = ctx.createRadialGradient(
-              w / 2,
-              h * GLYPH_CENTER_Y,
-              0,
-              w / 2,
-              h * GLYPH_CENTER_Y,
-              radius
-            );
-            grad.addColorStop(0, `rgba(245,185,90,${0.16 * k})`);
-            grad.addColorStop(1, "rgba(245,185,90,0)");
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, w, h);
-          }
-
-          for (const g of glyphsRef.current) {
-            const local = elapsed - g.delay;
-            if (local < 0) continue;
-            const progress = Math.min(1, local / g.dur);
-            const ease = 1 - Math.pow(1 - progress, 3);
-            g.x = g.sx + (g.tx - g.sx) * ease;
-            g.y = g.sy + (g.ty - g.sy) * ease;
-
-            const tw = 0.5 + 0.5 * Math.sin(now / 260 + g.seed);
-            ctx.globalAlpha = 0.35 + 0.65 * tw;
-            ctx.fillStyle = g.color;
-            ctx.beginPath();
-            ctx.arc(
-              g.x + Math.sin(now / 720 + g.seed) * 0.7,
-              g.y + Math.cos(now / 660 + g.seed) * 0.7,
-              g.size,
-              0,
-              Math.PI * 2
-            );
-            ctx.fill();
-          }
-          ctx.globalAlpha = 1;
-
-          if (!releasedRef.current && elapsed >= holdStart) {
-            releasedRef.current = true;
-            for (const g of glyphsRef.current) {
-              const angle =
-                Math.atan2(g.ty - h * GLYPH_CENTER_Y, g.tx - w / 2) +
-                (Math.random() - 0.5) * 0.6;
-              const speed = 70 + Math.random() * 130;
-              if (particles.length < 900) {
-                particles.push({
-                  x: g.x,
-                  y: g.y,
-                  vx: Math.cos(angle) * speed,
-                  vy: Math.sin(angle) * speed - 30,
-                  life: 1.4 + Math.random() * 1.2,
-                  maxLife: 2.6,
-                  size: g.size,
-                  color: g.color,
-                  gravity: 46,
-                  drag: 1.1,
-                });
-              }
-            }
-            glyphsRef.current = [];
-            burstAt(w / 2, h * GLYPH_CENTER_Y, GOLD_COLORS, 80, 1.15);
-            sound.play("lantern");
-            modeRef.current = "auto";
-            window.setTimeout(() => {
-              if (live) setSecret(false);
-            }, 600);
-          }
-        }
-
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = "source-over";
-        particles = particles.filter((p) => p.life > 0);
-        raf = requestAnimationFrame(frame);
-      };
+      /* 闪光与镜头震动（作用于整个舞台，文字与画布一起抖） */
+      flash = Math.max(0, flash - dt * 2.6);
+      flashEl.style.opacity = String(Math.min(0.72, flash * 0.72));
+      shake = Math.max(0, shake - dt * 34);
+      if (shake > 0.15) {
+        root.style.transform = `translate3d(${(Math.random() - 0.5) * shake}px,${(Math.random() - 0.5) * shake}px,0)`;
+      } else if (root.style.transform) {
+        root.style.transform = "";
+      }
 
       raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
 
-      for (const item of PLAN) {
-        timers.push(
-          window.setTimeout(() => {
-            if (live && modeRef.current === "auto") {
-              burstAt(w * item.x, h * item.y, item.palette, item.count, item.power);
-            }
-          }, item.t)
-        );
+    /* ---------------------------------------------------------------- */
+    /*  演出脚本                                                        */
+    /* ---------------------------------------------------------------- */
+    setPhase("opening");
+    setHero(false);
+    setWords([]);
+    sound.play("midnight");
+    haptic([12, 70, 22]);
+
+    // 一、唯一的大烟花：独自升空，独自炸开
+    later(() => {
+      setPhase("show");
+      const x = w / 2;
+      const y = h * 0.36;
+      launch(
+        { x, y, kind: "double", palette: GOLD, count: reduce ? 90 : 260, power: 1.42 },
+        { fly: 1550, big: true }
+      );
+    }, 700);
+
+    // 二、六排小烟花连续发射，每朵炸出一个四字祝福
+    const ROWS = 6;
+    const KINDS: BurstKind[] = ["peony", "ring", "palm", "willow", "double", "crackle"];
+    const PALETTES = [GOLD, ICE, ROSE, WARM, MINT, GOLD];
+    for (let row = 0; row < ROWS; row += 1) {
+      const base = 5700 + row * 1720;
+      const xs = row % 2 === 0 ? [0.18, 0.5, 0.82] : [0.14, 0.5, 0.86];
+      xs.forEach((fx, i) => {
+        const delay = base + i * 145;
+        later(() => {
+          const y = h * (0.2 + ((row + i) % 3) * 0.085);
+          launch(
+            {
+              x: w * fx,
+              y,
+              kind: KINDS[(row + i) % KINDS.length],
+              palette: PALETTES[(row + i) % PALETTES.length],
+              count: 74,
+              power: 0.98,
+            },
+            { fly: 880 + i * 70, word: WORDS[row * 3 + i] }
+          );
+        }, delay);
+      });
+      // 每排两侧的斜向齐射，铺满整片夜空
+      later(() => launch({ x: w * 0.055, y: h * 0.44, kind: "palm", palette: WARM, count: 54, power: 0.9 }, { fly: 820, silent: true }), base + 210);
+      later(() => launch({ x: w * 0.945, y: h * 0.38, kind: "ring", palette: MINT, count: 54, power: 0.9 }, { fly: 900, silent: true }), base + 320);
+    }
+
+    // 三、终章齐射：一排接一排，连成不断的爆炸
+    const finale = 16300;
+    for (let s = 0; s < 7; s += 1) {
+      for (let j = 0; j < 5; j += 1) {
+        later(() => {
+          const x = w * (0.08 + Math.random() * 0.84);
+          const y = h * (0.16 + Math.random() * 0.34);
+          launch(
+            {
+              x, y,
+              kind: KINDS[(s + j) % KINDS.length],
+              palette: PALETTES[(s + j) % PALETTES.length],
+              count: 62,
+              power: 1.08,
+            },
+            { fly: 660 + Math.random() * 280, silent: true }
+          );
+        }, finale + s * 250 + j * 48);
       }
     }
+    later(() => {
+      setPhase("finale");
+      flash = 0.9;
+      if (!reduce) shake = Math.max(shake, 15);
+      rainUntil = performance.now() + 20000;
+      sound.play("finale");
+      haptic([18, 40, 18, 40, 26]);
+    }, finale + 1100);
+    later(() => setPhase("done"), finale + 2300);
+
+    /* 轻点夜空：也能自己放一朵 */
+    const onHit = (event: PointerEvent) => {
+      if (reduce) return;
+      launch(
+        {
+          x: event.clientX,
+          y: Math.max(60, event.clientY),
+          kind: "peony",
+          palette: GOLD,
+          count: 66,
+          power: 1,
+        },
+        { fly: 760 }
+      );
+      sound.play("spark");
+    };
+    hit.addEventListener("pointerdown", onHit);
 
     return () => {
       live = false;
       cancelAnimationFrame(raf);
-      cancelPress();
       for (const id of timers) window.clearTimeout(id);
-      window.clearTimeout(hintTimer);
       window.removeEventListener("resize", resize);
-      hit.removeEventListener("pointerdown", onPointerDown);
-      hit.removeEventListener("pointermove", onPointerMove);
-      hit.removeEventListener("pointerup", onPointerUp);
-      hit.removeEventListener("pointercancel", onPointerCancel);
+      hit.removeEventListener("pointerdown", onHit);
+      root.style.transform = "";
+      flashEl.style.opacity = "0";
     };
-  }, []);
+  }, [runId]);
+
+  const replay = () => {
+    setHero(false);
+    setWords([]);
+    setPhase("opening");
+    setRunId((n) => n + 1);
+  };
 
   return (
     <motion.div
-      className="celebration"
+      className="celebration fw-stage"
+      ref={rootRef}
       role="dialog"
       aria-modal="true"
-      aria-label="零点跨年祝福"
+      aria-label="零点新年烟花"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.6, ease: "easeOut" }}
     >
+      <div className="fw-horizon" aria-hidden="true" />
       <canvas ref={canvasRef} className="celebration-canvas" aria-hidden="true" />
+      <div ref={flashRef} className="fw-flash" aria-hidden="true" />
       <div ref={hitRef} className="celebration-hit" aria-hidden="true" />
-      <p className="celebration-hint">轻点夜空 · 替新年放一朵</p>
-      <p
-        className={`celebration-hint-secret${hintOn && !secret ? " is-on" : ""}`}
-        aria-hidden="true"
-      >
-        长按夜空 · 有句话想悄悄说
-      </p>
 
-      {secret && reduceMotion && (
-        <div className="secret-glyph" aria-hidden="true">
-          {GLYPH_TEXT}
-        </div>
-      )}
-
-      <div className="celebration-content">
+      <div className="fw-word-layer" aria-hidden="true">
         <AnimatePresence>
-          {secret && (
+          {words.map((item) => (
             <motion.div
-              key="secret-card"
-              className="secret-card"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.7, ease: "easeOut" }}
+              key={item.id}
+              className="fw-word"
+              style={{ left: `${item.x}%`, top: `${item.y}%`, x: "-50%", y: "-50%" }}
+              initial={{ opacity: 0, scale: 0.55, filter: "blur(14px)" }}
+              animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+              exit={{ opacity: 0, scale: 1.22, filter: "blur(9px)" }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             >
-              <p className="secret-kicker">隐藏签 · 第 2027 支</p>
-              <p className="secret-line">宜 · 把这一年，过成自己喜欢的样子</p>
-              <p className="secret-line dim">
-                忌 · 把委屈只说给夜空听，夜空会替我心疼
-              </p>
+              <span className="fw-word-rule" />
+              <span className="fw-word-text">{item.text}</span>
+              <span className="fw-word-rule" />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      <div className="fw-hero-layer" aria-hidden="true">
+        <AnimatePresence>
+          {hero && (
+            <motion.div
+              key="hero"
+              className="fw-hero"
+              initial={{ opacity: 0, scale: 0.72, filter: "blur(22px)" }}
+              animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+              exit={{ opacity: 0, scale: 1.16, filter: "blur(14px)" }}
+              transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <p className="fw-hero-kicker">2027 · 00:00 · 零点整</p>
+              <p className="fw-hero-name">吕月欣</p>
+              <h2 className="fw-hero-title">新年快乐</h2>
+              <p className="fw-hero-sub">愿这一年的每一页，都亮着光</p>
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
 
+      <p className="celebration-hint fw-hint">轻点夜空 · 替新年再放一朵</p>
+
+      <div className="celebration-content fw-content">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55, duration: 0.9, ease: [0.22, 0.9, 0.24, 1] }}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: phase === "done" ? 1 : 0, y: phase === "done" ? 0 : 20 }}
+          transition={{ duration: 1.1, ease: [0.22, 0.9, 0.24, 1] }}
         >
-          <p className="celebration-kicker">2027 · 00:00</p>
-          <h2 className="celebration-title">
-            新年快乐，
-            <br />
-            吕月欣。
-          </h2>
-          <p className="celebration-text">
-            旧的一页已经翻过去了。
-            <br />
-            新的一年，愿你心里有光，脚下有路。
-          </p>
+          <p className="celebration-kicker">烟花落下来了 · 新的一年开始了</p>
+          <p className="fw-ending">新年快乐，吕月欣。</p>
         </motion.div>
 
         <motion.div
           initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.05, duration: 0.7 }}
+          animate={{ opacity: phase === "done" ? 1 : 0, y: phase === "done" ? 0 : 14 }}
+          transition={{ delay: 0.4, duration: 0.8 }}
+          className="fw-actions"
+          style={{ pointerEvents: phase === "done" ? "auto" : "none" }}
         >
           <button type="button" className="btn-gold" onClick={onClose}>
             嗯，新年快乐
+          </button>
+          <button type="button" className="fw-replay" onClick={replay}>
+            再看一次烟花
           </button>
         </motion.div>
       </div>

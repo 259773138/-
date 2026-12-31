@@ -11,7 +11,11 @@ export type SoundName =
   | "spark"
   | "accept"
   | "midnight"
-  | "secret";
+  | "secret"
+  | "launch"
+  | "boom"
+  | "bigboom"
+  | "finale";
 
 type ToneOptions = {
   delay?: number;
@@ -413,6 +417,45 @@ class SoundEngine {
         });
         this.noiseBurst({ dur: 1.6, freq: 320, sweepTo: 3200, gain: 0.03, q: 0.7 });
         this.tone(146.83, { dur: 5.2, gain: 0.05, type: "sine" });
+        break;
+      }
+      case "launch": {
+        // 火箭升空的 whoosh：上扫噪声 + 一段滑音
+        this.noiseBurst({ dur: 0.58, freq: 700, sweepTo: 4200, gain: 0.042, q: 0.7 });
+        this.tone(280, { dur: 0.52, gain: 0.022, type: "sine", glideTo: 1040 });
+        break;
+      }
+      case "boom": {
+        // 低频轰鸣 + 碎裂的高频，像一朵花在头顶绽开
+        this.tone(92, { dur: 1.7, gain: 0.17, type: "sine", glideTo: 38 });
+        this.noiseBurst({ dur: 0.72, freq: 520, sweepTo: 90, gain: 0.095, q: 0.6, type: "lowpass" });
+        this.noiseBurst({ dur: 0.95, freq: 2800, gain: 0.032, q: 0.8 });
+        break;
+      }
+      case "bigboom": {
+        this.tone(73.42, { dur: 3.6, gain: 0.26, type: "sine", glideTo: 30 });
+        this.tone(146.83, { dur: 2.4, gain: 0.09 });
+        this.noiseBurst({ dur: 1.35, freq: 640, sweepTo: 70, gain: 0.145, q: 0.6, type: "lowpass" });
+        this.noiseBurst({ dur: 1.7, freq: 3200, gain: 0.05, q: 0.8 });
+        [587.33, 739.99, 880, 1108.73, 1318.51].forEach((freq, i) => {
+          this.tone(freq, { delay: 0.18 + i * 0.13, dur: 3.6, gain: 0.048, pan: i % 2 ? 0.3 : -0.3 });
+        });
+        break;
+      }
+      case "finale": {
+        this.tone(73.42, { dur: 5.5, gain: 0.2 });
+        [587.33, 739.99, 880, 1174.66, 1479.98].forEach((freq, i) => {
+          this.tone(freq, { delay: i * 0.1, dur: 4.6, gain: 0.055, pan: i % 2 ? 0.35 : -0.35 });
+        });
+        for (let i = 0; i < 14; i += 1) {
+          this.noiseBurst({
+            delay: i * 0.16,
+            dur: 0.16,
+            freq: 900 + Math.random() * 2600,
+            gain: 0.05,
+            q: 1.2,
+          });
+        }
         break;
       }
       default:

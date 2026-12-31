@@ -2467,109 +2467,165 @@ input {
 }
 
 /* ------------------------------------------------------------------ */
-/*  midnight secret easter egg                                        */
+
 /* ------------------------------------------------------------------ */
-.celebration-hint-secret {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 92px);
-  left: 0;
-  right: 0;
-  z-index: 3;
-  text-align: center;
-  font-family: var(--f-sans);
-  font-size: 9px;
-  font-weight: 300;
-  letter-spacing: 0.26em;
-  color: rgba(245, 185, 90, 0.5);
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity 2.4s var(--ease-out), transform 2.4s var(--ease-out);
-  pointer-events: none;
-}
-.celebration-hint-secret.is-on {
-  opacity: 1;
-  transform: translateY(0);
-  animation: secret-hint-breathe 4.6s ease-in-out 2.4s infinite;
-}
-@keyframes secret-hint-breathe {
-  0%,
-  100% {
-    opacity: 0.42;
-  }
-  50% {
-    opacity: 0.9;
-  }
-}
-
-/* 减弱动效时用一枚静静发光的字代替星屑汇聚 */
-.secret-glyph {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 52dvh;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--f-brush);
-  font-size: clamp(120px, 36vw, 190px);
-  line-height: 1;
-  color: #ffe6b8;
-  text-shadow: 0 0 42px rgba(245, 185, 90, 0.55), 0 0 100px rgba(245, 185, 90, 0.22);
-  pointer-events: none;
-}
-
-.secret-card {
-  position: relative;
-  width: min(100%, 318px);
-  margin-bottom: clamp(18px, 4vh, 34px);
-  padding: 20px 14px 21px;
-  pointer-events: none;
-  text-align: center;
+/*  midnight fireworks show                                           */
+/* ------------------------------------------------------------------ */
+.fw-stage {
   background:
-    radial-gradient(120% 100% at 50% 0%, rgba(245, 185, 90, 0.09) 0%, rgba(245, 185, 90, 0) 70%),
-    linear-gradient(180deg, rgba(10, 16, 31, 0.34), rgba(10, 16, 31, 0.06));
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+    radial-gradient(120% 85% at 50% 8%, rgba(20, 34, 66, 0.94) 0%, rgba(8, 13, 28, 0.98) 48%, #03060d 100%);
+  will-change: transform;
 }
-.secret-card::before,
-.secret-card::after {
-  content: "";
+.fw-horizon {
   position: absolute;
-  left: 8%;
-  right: 8%;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 42% at 50% 104%, rgba(245, 185, 90, 0.2) 0%, rgba(245, 185, 90, 0.05) 42%, rgba(245, 185, 90, 0) 78%),
+    linear-gradient(180deg, rgba(4, 7, 15, 0) 0%, rgba(4, 7, 15, 0) 72%, rgba(9, 14, 27, 0.75) 100%);
+}
+.fw-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(72% 52% at 50% 34%, rgba(255, 246, 224, 0.92) 0%, rgba(245, 185, 90, 0.42) 38%, rgba(245, 185, 90, 0) 82%);
+}
+.fw-hint {
+  z-index: 5;
+  color: rgba(247, 240, 226, 0.32);
+}
+
+/* 一个字也不能被 scale 动画顶掉位置：定位交给外层，动画交给内层 */
+.fw-word-layer,
+.fw-hero-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.fw-word {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+.fw-word-rule {
+  display: block;
+  width: 52px;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(245, 185, 90, 0) 0%,
-    rgba(245, 185, 90, 0.55) 50%,
-    rgba(245, 185, 90, 0) 100%
-  );
+  background: linear-gradient(90deg, rgba(245, 185, 90, 0) 0%, rgba(245, 185, 90, 0.85) 50%, rgba(245, 185, 90, 0) 100%);
 }
-.secret-card::before {
-  top: 0;
+.fw-word-text {
+  font-family: var(--f-brush);
+  font-size: clamp(25px, 7.4vw, 36px);
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  color: #ffe9c2;
+  text-shadow:
+    0 0 12px rgba(255, 220, 150, 0.95),
+    0 0 30px rgba(245, 185, 90, 0.7),
+    0 0 66px rgba(245, 185, 90, 0.35);
 }
-.secret-card::after {
-  bottom: 0;
+
+.fw-hero-layer {
+  z-index: 5;
 }
-.secret-kicker {
+.fw-hero {
+  position: absolute;
+  top: 25%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding: 0 18px;
+}
+.fw-hero-kicker {
   font-family: var(--f-sans);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 300;
-  letter-spacing: 0.36em;
-  color: rgba(245, 185, 90, 0.78);
+  letter-spacing: 0.42em;
+  color: rgba(245, 185, 90, 0.85);
 }
-.secret-line {
+.fw-hero-name {
+  margin-top: 20px;
+  font-family: var(--f-serif);
+  font-size: clamp(16px, 4.6vw, 22px);
+  letter-spacing: 0.5em;
+  padding-left: 0.5em;
+  color: rgba(255, 235, 200, 0.92);
+  text-shadow: 0 0 24px rgba(245, 185, 90, 0.55);
+}
+.fw-hero-title {
   margin-top: 14px;
+  font-family: var(--f-brush);
+  font-size: clamp(56px, 17vw, 88px);
+  line-height: 1.18;
+  letter-spacing: 0.06em;
+  padding-left: 0.06em;
+  color: #ffe6b8;
+  text-shadow:
+    0 0 18px rgba(255, 226, 168, 0.95),
+    0 0 54px rgba(245, 185, 90, 0.78),
+    0 0 110px rgba(245, 185, 90, 0.45);
+}
+.fw-hero-sub {
+  margin-top: 16px;
   font-family: var(--f-serif);
   font-size: 12px;
-  line-height: 1.9;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.14em;
+  color: rgba(247, 240, 226, 0.6);
+}
+
+.fw-content {
+  z-index: 6;
+}
+.fw-ending {
+  margin-top: 16px;
+  font-family: var(--f-serif);
+  font-size: 17px;
+  letter-spacing: 0.1em;
+  color: #ffe6b8;
+  text-shadow: 0 0 28px rgba(245, 185, 90, 0.5);
+}
+.fw-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.fw-actions .btn-gold {
+  margin-top: 26px;
+}
+.fw-replay {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  font-family: var(--f-sans);
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  color: rgba(247, 240, 226, 0.5);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+.fw-replay:hover {
   color: rgba(255, 230, 184, 0.9);
 }
-.secret-line.dim {
-  margin-top: 5px;
-  font-size: 11px;
-  color: rgba(247, 240, 226, 0.52);
+
+@media (max-height: 700px) {
+  .fw-hero {
+    top: 19%;
+  }
+  .fw-hero-title {
+    font-size: clamp(50px, 14vw, 72px);
+  }
 }

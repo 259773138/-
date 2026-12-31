@@ -76,8 +76,9 @@ function Experience() {
   }, [revealed, celebration]);
 
   /**
-   * 如果她刚好在零点还开着这一页，就让夜空替她放一朵。
-   * 预览：在地址后加 ?in=10（10 秒后当作零点）即可看到零点祝庆层。
+   * 零点烟花大秀：只要已经过了零点，不管过了多久，一进页面就放；
+   * 还没到零点就守到那一刻再放。
+   * 预览：地址后加 ?in=10 表示「10 秒后就是零点」，方便随时检查演出。
    */
   useEffect(() => {
     let cancelled = false;
@@ -85,20 +86,16 @@ function Experience() {
 
     const fire = () => {
       if (cancelled) return;
-      const late = Date.now() - TARGET_TS;
-      if (late >= 0 && late < 5 * 60 * 1000) {
+      const delay = TARGET_TS - Date.now();
+      if (delay <= 0) {
         setCelebration(true);
         return;
       }
-      if (late < 0) {
-        timer = window.setTimeout(fire, Math.max(100, TARGET_TS - Date.now()));
-      }
+      // 轮询而非一次性长定时器：页面挂后台很久、系统改时间也不会错过零点
+      timer = window.setTimeout(fire, Math.min(delay + 12, 60_000));
     };
 
-    const delay = TARGET_TS - Date.now();
-    if (delay > 0 && delay < 24 * 24 * 60 * 60 * 1000) {
-      timer = window.setTimeout(fire, delay);
-    }
+    fire();
 
     return () => {
       cancelled = true;
