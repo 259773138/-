@@ -10,7 +10,8 @@ export type SoundName =
   | "bell"
   | "spark"
   | "accept"
-  | "midnight";
+  | "midnight"
+  | "secret";
 
 type ToneOptions = {
   delay?: number;
@@ -402,6 +403,16 @@ class SoundEngine {
         [587.33, 739.99, 880, 1108.73, 1318.51].forEach((freq, i) => {
           this.tone(freq, { delay: 0.55 + i * 0.2, dur: 4, gain: 0.045 });
         });
+        break;
+      }
+      case "secret": {
+        // 一声很轻的上行五音，像星屑被慢慢吸起来
+        [587.33, 659.25, 880, 987.77, 1174.66].forEach((freq, i) => {
+          this.tone(freq, { delay: i * 0.19, dur: 3.2, gain: 0.042, pan: i % 2 ? 0.28 : -0.28 });
+          this.tone(freq * 2, { delay: i * 0.19 + 0.03, dur: 1.8, gain: 0.012 });
+        });
+        this.noiseBurst({ dur: 1.6, freq: 320, sweepTo: 3200, gain: 0.03, q: 0.7 });
+        this.tone(146.83, { dur: 5.2, gain: 0.05, type: "sine" });
         break;
       }
       default:

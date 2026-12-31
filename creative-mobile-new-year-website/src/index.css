@@ -2465,3 +2465,111 @@ input {
     transform: rotate(-0.5deg) translateY(0) scale(1);
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  midnight secret easter egg                                        */
+/* ------------------------------------------------------------------ */
+.celebration-hint-secret {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 92px);
+  left: 0;
+  right: 0;
+  z-index: 3;
+  text-align: center;
+  font-family: var(--f-sans);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.26em;
+  color: rgba(245, 185, 90, 0.5);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 2.4s var(--ease-out), transform 2.4s var(--ease-out);
+  pointer-events: none;
+}
+.celebration-hint-secret.is-on {
+  opacity: 1;
+  transform: translateY(0);
+  animation: secret-hint-breathe 4.6s ease-in-out 2.4s infinite;
+}
+@keyframes secret-hint-breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* 减弱动效时用一枚静静发光的字代替星屑汇聚 */
+.secret-glyph {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 52dvh;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--f-brush);
+  font-size: clamp(120px, 36vw, 190px);
+  line-height: 1;
+  color: #ffe6b8;
+  text-shadow: 0 0 42px rgba(245, 185, 90, 0.55), 0 0 100px rgba(245, 185, 90, 0.22);
+  pointer-events: none;
+}
+
+.secret-card {
+  position: relative;
+  width: min(100%, 318px);
+  margin-bottom: clamp(18px, 4vh, 34px);
+  padding: 20px 14px 21px;
+  pointer-events: none;
+  text-align: center;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(245, 185, 90, 0.09) 0%, rgba(245, 185, 90, 0) 70%),
+    linear-gradient(180deg, rgba(10, 16, 31, 0.34), rgba(10, 16, 31, 0.06));
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.secret-card::before,
+.secret-card::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(245, 185, 90, 0) 0%,
+    rgba(245, 185, 90, 0.55) 50%,
+    rgba(245, 185, 90, 0) 100%
+  );
+}
+.secret-card::before {
+  top: 0;
+}
+.secret-card::after {
+  bottom: 0;
+}
+.secret-kicker {
+  font-family: var(--f-sans);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.36em;
+  color: rgba(245, 185, 90, 0.78);
+}
+.secret-line {
+  margin-top: 14px;
+  font-family: var(--f-serif);
+  font-size: 12px;
+  line-height: 1.9;
+  letter-spacing: 0.04em;
+  color: rgba(255, 230, 184, 0.9);
+}
+.secret-line.dim {
+  margin-top: 5px;
+  font-size: 11px;
+  color: rgba(247, 240, 226, 0.52);
+}
