@@ -9,6 +9,7 @@ import FxLayer from "@/components/FxLayer";
 import IntroCalendar from "@/components/IntroCalendar";
 import MidnightCelebration from "@/components/MidnightCelebration";
 import NightSky from "@/components/NightSky";
+import SecretDoor from "@/components/SecretDoor";
 import SoundToggle from "@/components/SoundToggle";
 import { ScrollProgress, TopBar } from "@/components/TopChrome";
 import FortuneSection from "@/components/sections/FortuneSection";
@@ -161,6 +162,9 @@ function Experience() {
       )}
 
       <FxLayer />
+
+      {/* 一枚极淡的小符号：看得见，但不明显；点进去是另一封信 */}
+      <SecretDoor />
 
       <AnimatePresence>
         {celebration && (
