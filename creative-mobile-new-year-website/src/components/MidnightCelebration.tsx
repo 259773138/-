@@ -435,7 +435,7 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
       const y = h * 0.36;
       launch(
         { x, y, kind: "double", palette: GOLD, count: reduce ? 90 : 260, power: 1.42 },
-        { fly: 1550, big: true }
+        { fly: 1350, big: true }
       );
     }, 700);
 
@@ -570,6 +570,23 @@ export default function MidnightCelebration({ onClose }: { onClose: () => void }
           ))}
         </AnimatePresence>
       </div>
+
+      <AnimatePresence>
+        {!hero && phase !== "done" && (
+          <motion.div
+            key="opening"
+            className="fw-opening"
+            initial={{ opacity: 0, letterSpacing: "0.7em" }}
+            animate={{ opacity: 1, letterSpacing: "0.42em" }}
+            exit={{ opacity: 0, scale: 1.4, filter: "blur(10px)" }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            aria-hidden="true"
+          >
+            <span>2027 · 00:00</span>
+            <span>零点到了</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="fw-hero-layer" aria-hidden="true">
         <AnimatePresence>
