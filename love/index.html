@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#070512" />
+<meta name="description" content="写给吕月欣的一封告白：有心跳、有星轨、有现场奏响的氛围音乐。" />
+<title>有句话 · 写给吕月欣</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Noto+Serif+SC:wght@300;400;500&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@200;300;400&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#070512; --rose:#ff8fa3; --peach:#ffc4a8; --gold:#f7d9a0;
+  --ink:#fff3ec; --dim:rgba(255,243,236,.6); --faint:rgba(255,243,236,.34);
+  --serif:"Cormorant Garamond","Noto Serif SC",Georgia,serif;
+  --cn:"Noto Serif SC","Songti SC",serif;
+  --brush:"Ma Shan Zheng","Kaiti SC",cursive;
+  --sans:"Noto Sans SC","PingFang SC",sans-serif;
+  --ease:cubic-bezier(.22,.9,.24,1);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+html{scroll-behavior:smooth}
+body{overflow-x:hidden}
+body.locked{overflow:hidden;height:100svh}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.grain{position:fixed;inset:0;z-index:2;pointer-events:none;background-image:var(--grain);opacity:.13;mix-blend-mode:overlay}
+.vignette{position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(120% 85% at 50% 42%,transparent 20%,rgba(7,5,18,.55) 72%,rgba(4,3,10,.96) 100%)}
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.75;
+  background:
+    radial-gradient(75% 50% at 18% 12%,rgba(96,52,110,.34),transparent 70%),
+    radial-gradient(65% 48% at 85% 78%,rgba(150,58,78,.24),transparent 72%),
+    linear-gradient(180deg,#0a0718 0%,#070512 55%,#0b0616 100%);
+  animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{0%{filter:hue-rotate(-8deg) brightness(.9)}100%{filter:hue-rotate(10deg) brightness(1.15)}}
+
+/* ---------------- gate ---------------- */
+.gate{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:30px;transition:opacity 1.1s var(--ease),transform 1.1s var(--ease);
+  background:radial-gradient(70% 55% at 50% 45%,rgba(58,24,54,.5),rgba(7,5,18,.9) 70%,#070512)}
+.gate.gone{opacity:0;transform:scale(1.08);pointer-events:none}
+.gate-kicker{font-size:10px;letter-spacing:.5em;color:var(--gold);font-weight:300}
+.gate-heart{position:relative;width:130px;height:130px;margin:34px 0 26px;display:grid;place-items:center}
+.gate-heart::before,.gate-heart::after{content:"";position:absolute;inset:0;border-radius:50%;
+  border:1px solid rgba(255,143,163,.3);animation:ripple 2.8s var(--ease) infinite}
+.gate-heart::after{animation-delay:1.4s}
+@keyframes ripple{0%{transform:scale(.55);opacity:0}25%{opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.gate-heart i{display:block;width:64px;height:64px;background:radial-gradient(circle at 35% 30%,#fff0e6,var(--rose) 45%,#b3436b 100%);
+  border-radius:50%;box-shadow:0 0 40px rgba(255,143,163,.75),0 0 100px rgba(255,143,163,.35);
+  animation:beat 1.7s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}14%{transform:scale(1.18)}28%{transform:scale(1)}42%{transform:scale(1.1)}56%{transform:scale(1)}}
+.gate h1{font-family:var(--serif);font-weight:300;font-style:italic;font-size:clamp(38px,11vw,64px);margin:0;letter-spacing:.02em;
+  background:linear-gradient(100deg,#fff0e6,var(--peach) 45%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+.gate p{font-family:var(--cn);font-size:13px;letter-spacing:.24em;color:var(--dim);margin:18px 0 0}
+.gate-note{margin-top:8px!important;font-size:10px!important;letter-spacing:.28em!important;color:var(--faint)!important;font-family:var(--sans)!important}
+.btn{appearance:none;border:1px solid rgba(255,201,170,.42);background:rgba(255,255,255,.045);color:var(--ink);
+  font-family:var(--sans);font-size:12px;font-weight:300;letter-spacing:.28em;padding:15px 34px;border-radius:999px;
+  cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:.45s var(--ease)}
+.btn:hover,.btn:focus-visible{border-color:var(--peach);background:rgba(255,143,163,.14);box-shadow:0 0 34px rgba(255,143,163,.28);transform:translateY(-2px)}
+.gate .btn{margin-top:42px}
+
+/* ---------------- music ---------------- */
+.music{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 14px);right:14px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.music-pill{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,201,170,.28);background:rgba(14,9,25,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  font-size:9.5px;letter-spacing:.18em;color:rgba(255,230,210,.85);transition:.4s var(--ease)}
+.music-pill.is-static{cursor:default;pointer-events:none;border-color:rgba(255,143,163,.42)}
+.music-pill.is-static .disc{animation:spin 4s linear infinite}
+.music-tip{font-size:9px;letter-spacing:.16em;color:var(--faint);margin-right:4px}
+
+/* ---------------- story ---------------- */
+.story{position:relative;z-index:3;opacity:0;transition:opacity 1.2s var(--ease)}
+.story.on{opacity:1}
+section{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:110px 26px calc(env(safe-area-inset-bottom) + 80px);text-align:center;position:relative}
+.reveal{opacity:0;transform:translateY(34px);filter:blur(8px);transition:opacity 1.15s var(--ease),transform 1.15s var(--ease),filter 1.15s var(--ease)}
+.is-in .reveal{opacity:1;transform:none;filter:none}
+.is-in .reveal:nth-child(2){transition-delay:.14s}
+.is-in .reveal:nth-child(3){transition-delay:.28s}
+.is-in .reveal:nth-child(4){transition-delay:.42s}
+.kicker{font-size:10px;font-weight:300;letter-spacing:.52em;color:var(--gold);margin:0 0 26px}
+.display{font-family:var(--serif);font-weight:300;font-style:italic;line-height:1.06;letter-spacing:.01em;
+  font-size:clamp(52px,15vw,96px);margin:0;
+  background:linear-gradient(105deg,#fff4ec,var(--peach) 42%,var(--rose) 78%,#ffb0a0);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 42px rgba(255,143,163,.3))}
+.cn{font-family:var(--cn);font-weight:300;font-size:clamp(14px,3.9vw,18px);line-height:2.2;letter-spacing:.16em;color:var(--dim);margin:26px 0 0;max-width:430px}
+.brush{font-family:var(--brush);font-size:clamp(44px,13vw,74px);line-height:1.35;letter-spacing:.06em;color:#ffe5d6;
+  text-shadow:0 0 34px rgba(255,143,163,.55),0 0 90px rgba(255,143,163,.24);margin:0}
+.hairline{width:56px;height:1px;margin:30px auto;background:linear-gradient(90deg,transparent,var(--peach),transparent)}
+.scroll-cue{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 26px);left:0;right:0;
+  font-size:9px;letter-spacing:.4em;color:var(--faint);animation:cue 2.4s ease-in-out infinite}
+@keyframes cue{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:.9;transform:translateY(6px)}}
+
+/* chapter 3 cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;width:min(100%,440px);margin-top:38px}
+.card{height:190px;perspective:1000px;cursor:pointer}
+.card-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .85s var(--ease)}
+.card.flip .card-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;
+  border:1px solid rgba(255,201,170,.2);border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,143,163,.035));
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.face em{font-family:var(--serif);font-style:italic;font-size:34px;color:var(--peach);line-height:1}
+.face span{font-family:var(--cn);font-size:12px;letter-spacing:.14em;color:var(--dim);line-height:1.9}
+.face.back{transform:rotateY(180deg);border-color:rgba(255,143,163,.36);background:linear-gradient(160deg,rgba(255,143,163,.16),rgba(247,217,160,.05))}
+.face.back span{color:#ffe3d2;font-size:13px}
+.card-hint{font-size:9px;letter-spacing:.3em;color:var(--faint);margin-top:22px}
+
+/* chapter 4 words */
+.letters{display:flex;flex-wrap:wrap;justify-content:center;gap:.02em}
+.letters i{font-style:normal;display:inline-block;opacity:0;transform:translateY(38px) rotate(6deg);filter:blur(12px);
+  font-family:var(--serif);font-weight:300;font-style:italic;font-size:clamp(46px,13vw,86px);line-height:1.15;
+  background:linear-gradient(105deg,#fff4ec,var(--peach) 45%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+.is-in .letters i{animation:letterin 1.1s var(--ease) forwards}
+@keyframes letterin{to{opacity:1;transform:none;filter:none}}
+.letters i.sp{width:.32em}
+.voice-tip{font-size:9px;letter-spacing:.3em;color:var(--faint);margin-top:30px;display:flex;align-items:center;gap:10px}
+.voice-tip::before,.voice-tip::after{content:"";width:22px;height:1px;background:rgba(255,201,170,.35)}
+
+/* chapter 5 answer */
+.ask{font-family:var(--cn);font-weight:300;font-size:clamp(20px,5.6vw,30px);letter-spacing:.14em;color:#ffe7d8;margin:0 0 12px}
+.answer-row{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:44px;position:relative;height:60px}
+.btn-yes{border:1px solid rgba(255,190,170,.7);background:linear-gradient(120deg,rgba(255,143,163,.28),rgba(247,217,160,.16));
+  font-size:13px;padding:17px 40px;box-shadow:0 0 46px rgba(255,143,163,.28)}
+.btn-yes:hover{background:linear-gradient(120deg,rgba(255,143,163,.5),rgba(247,217,160,.25));box-shadow:0 0 70px rgba(255,143,163,.5)}
+.btn-shy{border-color:rgba(255,243,236,.18);background:transparent;color:var(--faint);font-size:11px;padding:14px 22px;
+  position:relative;transition:transform .45s var(--ease),color .3s}
+.answer-note{font-size:9px;letter-spacing:.24em;color:var(--faint);margin-top:20px;min-height:14px}
+
+/* finale */
+.finale{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:32px;opacity:0;pointer-events:none;transition:opacity 1.3s var(--ease);
+  background:radial-gradient(80% 60% at 50% 45%,rgba(66,22,52,.72),rgba(7,5,18,.94) 72%,#070512)}
+.finale.on{opacity:1;pointer-events:auto}
+.finale .display{font-size:clamp(48px,13vw,84px)}
+.finale .brush{margin-top:22px}
+.finale .cn{margin-top:24px}
+.finale .btn{margin-top:38px}
+.copy-ok{font-size:9px;letter-spacing:.3em;color:var(--gold);margin-top:16px;min-height:14px}
+
+@media (max-width:420px){
+  .cards{gap:10px}
+  .card{height:164px}
+  .face span{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  .reveal{opacity:1;transform:none;filter:none}
+}
+</style>
+</head>
+<body class="locked">
+<div class="aurora"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<div class="music" id="music">
+  <div class="music-pill is-static" aria-label="氛围音乐已开启">
+    <span class="disc"></span><span>♫ 氛围音乐</span>
+  </div>
+  <div class="music-tip">实时合成 · 只为你奏</div>
+</div>
+
+<div class="gate" id="gate">
+  <p class="gate-kicker">FOR&nbsp; 吕月欣</p>
+  <div class="gate-heart"><i></i></div>
+  <h1>I love you so</h1>
+  <p>有句话，我藏了一整个跨年</p>
+  <p class="gate-note">建议戴上耳机 · 建议一个人看</p>
+  <button class="btn" id="enter" type="button">按下这一下</button>
+</div>
+
+<main class="story" id="story" aria-hidden="true">
+  <section data-scene="heart">
+    <p class="kicker reveal">01 · HEARTBEAT</p>
+    <h2 class="brush reveal">心跳先说了</h2>
+    <p class="cn reveal">有些话我练了很多遍，<br />可每次见到你，还是心脏先替我说了。</p>
+    <div class="hairline reveal"></div>
+    <p class="scroll-cue">往下 · 慢慢看</p>
+  </section>
+
+  <section data-scene="meet">
+    <p class="kicker reveal">02 · THE MOMENT</p>
+    <h2 class="display reveal">The moment</h2>
+    <p class="cn reveal">遇见你之前，日子只是日子。<br />遇见你之后，时间才有了刻度。</p>
+    <div class="hairline reveal"></div>
+  </section>
+
+  <section data-scene="evidence">
+    <p class="kicker reveal">03 · LITTLE THINGS</p>
+    <h2 class="brush reveal">我记得</h2>
+    <div class="cards reveal">
+      <div class="card"><div class="card-in">
+        <div class="face"><em>01</em><span>第一次<br />记住你的样子</span></div>
+        <div class="face back"><span>那天光刚好<br />落在你侧脸上</span></div>
+      </div></div>
+      <div class="card"><div class="card-in">
+        <div class="face"><em>02</em><span>你笑起来的<br />那一下</span></div>
+        <div class="face back"><span>我就偷偷<br />高兴了一整天</span></div>
+      </div></div>
+      <div class="card"><div class="card-in">
+        <div class="face"><em>03</em><span>每次想到你<br />的那几秒</span></div>
+        <div class="face back"><span>都在想<br />怎么再见一面</span></div>
+      </div></div>
+    </div>
+    <p class="card-hint reveal">轻点卡片 · 翻到背面</p>
+  </section>
+
+  <section data-scene="words">
+    <p class="kicker reveal">04 · THE WORDS</p>
+    <h2 class="letters reveal" id="letters" aria-label="I love you so"></h2>
+    <p class="cn reveal">我喜欢你，不是一阵子，<br />是往后每一页，都想写到你。</p>
+    <p class="voice-tip reveal">这句，配着音乐说</p>
+  </section>
+
+  <section data-scene="answer">
+    <p class="kicker reveal">05 · THE QUESTION</p>
+    <h2 class="brush reveal">要不要</h2>
+    <p class="ask reveal">和我在一起？</p>
+    <p class="cn reveal">不急着回答也没关系，<br />我可以一直等，也一直喜欢。</p>
+    <div class="answer-row reveal">
+      <button class="btn btn-yes" id="yes" type="button">愿意</button>
+      <button class="btn btn-shy" id="shy" type="button">再想想…</button>
+    </div>
+    <p class="answer-note" id="answerNote"></p>
+  </section>
+</main>
+
+<div class="finale" id="finale" aria-hidden="true">
+  <p class="kicker">2027 · 从这一秒开始</p>
+  <h2 class="display">I love you so</h2>
+  <p class="brush">那就说好了</p>
+  <p class="cn">往后的每一年，<br />我都想站在你这边。</p>
+  <button class="btn" id="copy" type="button">把这句话收好</button>
+  <p class="copy-ok" id="copyOk"></p>
+</div>
+
+
+<script>
+(function(){
+  "use strict";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------------- canvas 星屑引擎 ---------------- */
+  var cv = document.getElementById("fx"), ctx = cv.getContext("2d");
+  var w=0,h=0,dpr=1,P=[],waves=[],scene="",petalsUntil=0,last=0,raf=0;
+  var COLORS=["#ff8fa3","#ffc4a8","#f7d9a0","#fff3ec","#ffb0c8","#d9a8ff"];
+  var sprites={};
+  function rgba(hex,a){var n=parseInt(hex.slice(1),16);return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";}
+  function sprite(c){
+    if(sprites[c])return sprites[c];
+    var s=document.createElement("canvas");s.width=s.height=64;
+    var g=s.getContext("2d"),gr=g.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,"#fff");gr.addColorStop(.12,c);gr.addColorStop(.34,rgba(c,.42));
+    gr.addColorStop(.7,rgba(c,.09));gr.addColorStop(1,rgba(c,0));
+    g.fillStyle=gr;g.fillRect(0,0,64,64);sprites[c]=s;return s;
+  }
+  function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+    cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  resize();addEventListener("resize",resize);
+  function add(p){if(P.length<1800)P.push(p);}
+  function star(x,y,vx,vy,life,size,color,grav,drag){
+    add({x:x,y:y,vx:vx,vy:vy,life:life,max:life,size:size,s:sprite(color),g:grav||0,d:drag===undefined?1:drag,sd:Math.random()*6.28});
+  }
+  function burst(x,y,n,power,palette){
+    palette=palette||COLORS;
+    for(var i=0;i<n;i++){
+      var a=Math.random()*Math.PI*2,sp=(.35+Math.random()*.75)*250*(power||1);
+      star(x,y,Math.cos(a)*sp,Math.sin(a)*sp,1.1+Math.random()*1.3,2.4+Math.random()*3.4,
+        palette[Math.floor(Math.random()*palette.length)],64,.95);
+    }
+    waves.push({x:x,y:y,life:.9,max:.9,p:power||1});
+  }
+  function heartPoints(scale){
+    var pts=[],s=scale||Math.min(w,h)*.011;
+    for(var t=0;t<Math.PI*2;t+=.055){
+      var X=16*Math.pow(Math.sin(t),3),Y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+      pts.push({x:w/2+X*s,y:h*.46-Y*s});
+    }
+    return pts;
+  }
+  var heartTimer=0,meetTimer=0,emitTimer=0;
+  function setScene(name){
+    if(scene===name)return;scene=name;
+    if(name==="heart"){
+      var pts=heartPoints();
+      pts.forEach(function(p,i){
+        var a=Math.random()*Math.PI*2,r=Math.max(w,h)*.55;
+        star(w/2+Math.cos(a)*r,h*.46+Math.sin(a)*r,(p.x-(w/2+Math.cos(a)*r))*1.15,
+          (p.y-(h*.46+Math.sin(a)*r))*1.15,2.6+Math.random()*1.6,2+Math.random()*2.2,COLORS[i%COLORS.length],0,.35);
+      });
+    }
+    if(name==="meet"){
+      for(var i=0;i<90;i++){
+        var from=i%2===0?[-30,h*.78]:[w+30,h*.24];
+        star(from[0],from[1],(w/2-from[0])*(.55+Math.random()*.5),
+          (h*.42-from[1])*(.55+Math.random()*.5),1.6+Math.random(),1.7+Math.random()*2.4,
+          COLORS[i%COLORS.length],0,.6);
+      }
+    }
+  }
+  function frame(now){
+    var dt=last?Math.min(.045,(now-last)/1000):.016;last=now;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.globalCompositeOperation="destination-out";
+    ctx.fillStyle="rgba(0,0,0,"+Math.min(.6,dt*5.4)+")";ctx.fillRect(0,0,w,h);
+    ctx.globalCompositeOperation="lighter";
+    for(var i=0;i<waves.length;i++){
+      var q=waves[i];q.life-=dt;if(q.life<=0)continue;
+      var t=1-q.life/q.max;
+      ctx.globalAlpha=(1-t)*(1-t)*.5;ctx.strokeStyle="#ffc4a8";ctx.lineWidth=Math.max(.5,3*(1-t));
+      ctx.beginPath();ctx.arc(q.x,q.y,10+t*180*q.p,0,Math.PI*2);ctx.stroke();
+    }
+    waves=waves.filter(function(q){return q.life>0;});
+    for(var j=0;j<P.length;j++){
+      var p=P[j];p.life-=dt;if(p.life<=0)continue;
+      var damp=Math.exp(-p.d*dt);p.vx*=damp;p.vy=p.vy*damp+p.g*dt;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;
+      var k=p.life/p.max;
+      ctx.globalAlpha=Math.min(1,k*1.25)*(.75+.25*Math.sin(now/320+p.sd));
+      var sz=p.size*(.7+k*.5);ctx.drawImage(p.s,xSize(p.x,sz),xSize(p.y,sz),sz*2,sz*2);
+    }
+    P=P.filter(function(p){return p.life>0;});
+    ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+    if(!reduce){
+      if(scene==="heart"&&now>heartTimer){heartTimer=now+1500;
+        var a=Math.random()*Math.PI*2;burst(w/2+Math.cos(a)*w*.3,h*.4+Math.sin(a)*h*.2,26,.55);}
+      if(scene==="meet"&&now>meetTimer){meetTimer=now+1900;burst(w/2,h*.42,44,.9);}
+      if(scene==="words"&&now>emitTimer){emitTimer=now+420;
+        star(Math.random()*w,h+20,(Math.random()-.5)*24,-40-Math.random()*60,3.4,1.8+Math.random()*2,
+          COLORS[Math.floor(Math.random()*COLORS.length)],-6,.08);}
+      if(now<petalsUntil){for(var m=0;m<2;m++){
+        star(Math.random()*w,-14,(Math.random()-.5)*40,50+Math.random()*90,3.6+Math.random()*2,
+          1.8+Math.random()*3,COLORS[Math.floor(Math.random()*COLORS.length)],16,.12);}}
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  function xSize(v,s){return v-s;}
+  raf=requestAnimationFrame(frame);
+
+  /* ---------------- 实时合成的氛围音乐：无版权、无音频文件 ---------------- */
+  var AC=null,master=null,padBus=null,chordIdx=0,bgmOn=false;
+  var CHORDS=[
+    {root:87.31,notes:[174.61,220,261.63,329.63],bell:659.25},
+    {root:65.41,notes:[130.81,164.81,196,246.94],bell:587.33},
+    {root:73.42,notes:[146.83,185,220,293.66],bell:587.33},
+    {root:55.00,notes:[110,164.81,220,261.63],bell:523.25}
+  ];
+  function audio(){
+    if(AC)return AC;
+    var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+    AC=new C();
+    master=AC.createGain();master.gain.value=0;
+    var comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=6;
+    master.connect(comp);comp.connect(AC.destination);
+    // 一条很轻的回声支路，让和弦有空间感
+    var delay=AC.createDelay(1);delay.delayTime.value=.38;
+    var fb=AC.createGain();fb.gain.value=.26;
+    var eq=AC.createBiquadFilter();eq.type="lowpass";eq.frequency.value=2400;
+    delay.connect(eq);eq.connect(fb);fb.connect(delay);eq.connect(comp);
+    padBus=AC.createGain();padBus.gain.value=.62;padBus.connect(master);padBus.connect(delay);
+    return AC;
+  }
+  function tone(f,t0,dur,peak,type,attack){
+    if(!AC||!padBus)return;
+    var o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;
+    g.gain.setValueAtTime(.0001,t0);
+    g.gain.exponentialRampToValueAtTime(peak,t0+(attack||.08));
+    g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    o.connect(g);g.connect(padBus);o.start(t0);o.stop(t0+dur+.05);
+  }
+  function noise(t0,dur,f,peak){
+    if(!AC||!master)return;
+    var len=Math.floor(AC.sampleRate*.4),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+    var s=AC.createBufferSource();s.buffer=buf;s.loop=true;
+    var bp=AC.createBiquadFilter();bp.type="bandpass";bp.frequency.value=f;bp.Q.value=.8;
+    var g=AC.createGain();g.gain.setValueAtTime(.0001,t0);
+    g.gain.exponentialRampToValueAtTime(peak,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    s.connect(bp);bp.connect(g);g.connect(master);s.start(t0);s.stop(t0+dur+.04);
+  }
+  function startBGM(){
+    var c=audio();if(!c)return;
+    c.resume().catch(function(){});bgmOn=true;
+    master.gain.cancelScheduledValues(c.currentTime);
+    master.gain.setValueAtTime(.0001,c.currentTime);
+    master.gain.linearRampToValueAtTime(.62,c.currentTime+1.6);
+    // 四和弦循环：低音根 + 柔和铺底 + 偶尔一声风铃
+    setInterval(function(){
+      if(!bgmOn||!AC||AC.state!=="running")return;
+      var t=AC.currentTime,ch=CHORDS[chordIdx++%CHORDS.length];
+      tone(ch.root,t,3.4,.1,"triangle",.7);
+      ch.notes.forEach(function(f,i){tone(f,t+i*.06,3.2,.075,i%2?"triangle":"sine",.6);});
+      if(chordIdx%2===0)tone(ch.bell,t+.45,2.6,.032,"sine",.02);
+    },2800);
+    // 两下心跳，藏在和弦底下
+    setInterval(function(){
+      if(!bgmOn||!AC||AC.state!=="running")return;
+      var t=AC.currentTime;
+      tone(110,t,.24,.16,"triangle",.01);tone(96,t+.27,.22,.11,"triangle",.01);
+    },2100);
+    // 呼吸式音量起伏
+    setInterval(function(){
+      if(!bgmOn||!AC||AC.state!=="running")return;
+      var t=AC.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(Math.max(.0001,master.gain.value),t);
+      master.gain.linearRampToValueAtTime(.58+Math.random()*.1,t+2.4);
+    },4800);
+  }
+
+  /* ---------------- 开场 ---------------- */
+  var gate=document.getElementById("gate"),story=document.getElementById("story");
+  document.getElementById("enter").addEventListener("click",function(){
+    startBGM();
+    gate.classList.add("gone");story.classList.add("on");story.setAttribute("aria-hidden","false");
+    document.body.classList.remove("locked");
+    setTimeout(function(){gate.style.display="none";},1200);
+    setScene("heart");
+    if(!reduce)burst(w/2,h*.46,90,1.25);
+  });
+
+  /* ---------------- 章节观察 ---------------- */
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        e.target.classList.add("is-in");
+        setScene(e.target.dataset.scene);
+        if(e.target.dataset.scene==="words"&&!reduce)burst(w/2,h*.42,34,.6);
+      }
+    });
+  },{threshold:.42});
+  document.querySelectorAll("section").forEach(function(s){io.observe(s);});
+
+  /* ---------------- 文字逐字入场 ---------------- */
+  var phrase="I love you so",letters=document.getElementById("letters"),idx=0;
+  phrase.split("").forEach(function(ch){
+    var el=document.createElement("i");
+    if(ch===" "){el.className="sp";el.innerHTML="&nbsp;";}
+    else el.textContent=ch;
+    el.style.animationDelay=(.15+idx*.075)+"s";idx++;
+    letters.appendChild(el);
+  });
+
+  /* ---------------- 卡片翻转 ---------------- */
+  document.querySelectorAll(".card").forEach(function(c){
+    c.addEventListener("click",function(){c.classList.toggle("flip");
+      var r=c.getBoundingClientRect();if(!reduce)burst(r.left+r.width/2,r.top+r.height/2,22,.5);});
+  });
+
+  /* ---------------- 回答 ---------------- */
+  var shy=document.getElementById("shy"),note=document.getElementById("answerNote"),shyCount=0;
+  var SHY=["再想想…","哎呀，别急嘛","它自己会跑","我很有耐心的","其实你知道答案的","好吧，我帮你选"];
+  shy.addEventListener("mouseenter",dodge);
+  shy.addEventListener("click",function(){
+    shyCount++;dodge();
+    note.textContent=["","「再想想」也是允许的，我等。","可我好像更确定了。","那你先看着我，我继续喜欢。","不着急，真的。"][Math.min(shyCount,4)];
+    if(shyCount>=5){note.textContent="";yes();}
+    else shy.textContent=SHY[Math.min(shyCount,SHY.length-1)];
+  });
+  function dodge(){
+    if(reduce)return;
+    var x=(Math.random()-.5)*110,y=(Math.random()-.5)*46;
+    shy.style.transform="translate("+x+"px,"+y+"px)";
+    setTimeout(function(){shy.style.transform="";},900);
+  }
+  var finale=document.getElementById("finale"),done=false;
+  function yes(){
+    if(done)return;done=true;
+    finale.classList.add("on");finale.setAttribute("aria-hidden","false");
+    petalsUntil=performance.now()+26000;
+    if(!reduce){
+      var n=0,t=setInterval(function(){
+        burst(w*(.12+Math.random()*.76),h*(.14+Math.random()*.4),52,1.05);
+        if(++n>=14)clearInterval(t);
+      },260);
+      burst(w/2,h*.42,150,1.4);
+    }
+    var c=audio();if(c){
+      c.resume().catch(function(){});
+      var t=c.currentTime;
+      [261.63,329.63,392,523.25,659.25].forEach(function(f,i){tone(f,t+i*.11,4.5,.11,"triangle",.1);});
+      noise(t,1.6,1800,.09);
+    }
+  }
+  document.getElementById("yes").addEventListener("click",yes);
+  document.getElementById("copy").addEventListener("click",function(){
+    var text="吕月欣：\nI love you so。\n我喜欢你，不是一阵子，是往后每一页。\n—— 新年快乐，也祝我们。";
+    var ok=document.getElementById("copyOk");
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ok.textContent="已复制 · 收好了";},
+        function(){ok.textContent="长按选中下面的字也可以";});
+    }else ok.textContent="长按选中下面的字也可以";
+  });
+
+  /* 首次任意交互也尝试解锁背景音乐（浏览器自动播放策略） */
+  ["pointerdown","keydown","touchstart"].forEach(function(type){
+    addEventListener(type,function(){
+      if(AC&&AC.state!=="running")AC.resume().catch(function(){});
+    },{capture:true,passive:true});
+  });
+})();
+</script>
+</body>
+</html>

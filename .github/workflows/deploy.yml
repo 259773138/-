@@ -36,13 +36,19 @@ jobs:
         run: npm run build
         working-directory: creative-mobile-new-year-website
 
+      - name: Assemble Pages artifact
+        run: |
+          mkdir -p _site/love
+          cp -r creative-mobile-new-year-website/dist/. _site/
+          cp -r love/. _site/love/
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: creative-mobile-new-year-website/dist
+          path: _site
 
       - name: Deploy to Pages
         uses: actions/deploy-pages@v4
